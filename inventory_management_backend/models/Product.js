@@ -36,6 +36,13 @@ const ProductSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  // Optional catalogue fields (older products simply do not have them).
+  sku: { type: String, trim: true, maxlength: 60 },
+  brand: { type: String, trim: true, maxlength: 60 },
+  packagingSize: { type: String, trim: true, maxlength: 40 }, // e.g. "4 L", "18 kg"
+  reorderLevel: { type: Number, min: 0 },                   // pieces; low-stock threshold
+  referencePurchasePrice: { type: Number, min: 0 },         // per piece, informational
+  catalogueKey: { type: String, trim: true, maxlength: 120 }, // set by the catalogue import
   createdAt: {
     type: Date,
     default: Date.now
@@ -44,6 +51,11 @@ const ProductSchema = new mongoose.Schema({
   toJSON: { virtuals: true },
   toObject: { virtuals: true }
 });
+
+// SKUs and catalogue keys are unique when present; products without them are unaffected.
+ProductSchema.index({ sku: 1 }, { unique: true, partialFilterExpression: { sku: { $type: 'string' } } });
+ProductSchema.index({ catalogueKey: 1 }, { unique: true, partialFilterExpression: { catalogueKey: { $type: 'string' } } });
+ProductSchema.index({ name: 1 });
 
 // Add to your ProductSchema
 ProductSchema.statics.updateCurrentPrices = async function(priceUpdates, session = null) {

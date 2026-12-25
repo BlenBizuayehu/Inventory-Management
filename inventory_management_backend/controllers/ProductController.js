@@ -9,13 +9,34 @@ const { productReferences, refusal } = require('../utils/references');
 // @desc    Get all products
 // @route   GET /api/products
 // @access  Public
+// Optional filters: search (name, SKU, brand), category, brand. With `page` the result is
+// paginated (limit up to 100) and includes `pagination`; without it every match is returned,
+// as before.
+const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 exports.getAllProducts = asyncHandler(async (req, res, next) => {
-  const products = await Product.find();
-  res.status(200).json({
-    success: true,
-    count: products.length,
-    data: products
-  });
+  const { search, category, brand, page } = req.query;
+  const filter = {};
+  if (search) {
+    const term = escapeRegex(String(search).trim().slice(0, 100));
+    filter.$or = [{ name: { $regex: term, $options: 'i' } }, { sku: { $regex: term, $options: 'i' } }, { brand: { $regex: term, $options: 'i' } }];
+  }
+  if (category) {
+    if (!mongoose.Types.ObjectId.isValid(category)) return next(new ErrorResponse('Invalid category', 400));
+    filter.category = category;
+  }
+  if (brand) filter.brand = String(brand);
+
+  if (page === undefined) {
+    const products = await Product.find(filter).sort({ name: 1 });
+    return res.status(200).json({ success: true, count: products.length, data: products });
+  }
+  const p = Math.max(1, parseInt(page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+  const [products, total] = await Promise.all([
+    Product.find(filter).populate('category', 'name').sort({ name: 1 }).skip((p - 1) * limit).limit(limit),
+    Product.countDocuments(filter),
+  ]);
+  res.status(200).json({ success: true, count: products.length, data: products, pagination: { page: p, limit, total, pages: Math.ceil(total / limit) } });
 });
 
 

@@ -7,7 +7,8 @@
     "start": "node server.js",
     "create-owner": "node scripts/create-owner.js",
     "stock:check": "node scripts/repair-stock.js",
-    "stock:repair": "node scripts/repair-stock.js --repair"
+    "stock:repair": "node scripts/repair-stock.js --repair",
+    "catalogue:import": "node scripts/catalogue-import.js"
   },
   "keywords": [],
   "author": "",
