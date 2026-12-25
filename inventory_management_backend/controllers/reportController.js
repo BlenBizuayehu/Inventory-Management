@@ -1,251 +1,63 @@
 // controllers/reportController.js
+// Each report is built once by ReportService and sent as JSON (for the screen), PDF or Excel;
+// the three formats render the same data.
 const ReportService = require('../Services/reportService');
 const PDFGenerator = require('../Services/pdfGenerator');
 const ExcelGenerator = require('../Services/excelGenerator');
-const asyncHandler = require('../middleware/async');
 
-// @desc    Generate inventory report
-// @route   GET /api/reports/inventory
-// @access  Private
-exports.generateInventoryReport = asyncHandler(async (req, res) => {
-  const { startDate, endDate, format = 'json' } = req.query;
+const FORMATS = ['json', 'pdf', 'excel'];
 
-  console.log('=== REPORT GENERATION STARTED ===');
-  console.log('Parameters:', { startDate, endDate, format });
-  console.log('User:', { id: req.user.id, role: req.user.role });
-
-  // Validate date parameters
-  if (!startDate || !endDate) {
-    console.log('ERROR: Missing date parameters');
-    return res.status(400).json({
-      success: false,
-      error: 'Start date and end date are required'
-    });
+const handler = (build, fileName) => async (req, res) => {
+  const format = req.query.format || 'json';
+  if (!FORMATS.includes(format)) {
+    return res.status(400).json({ success: false, error: 'Format must be json, pdf or excel' });
   }
-
   try {
-    console.log('Fetching report data...');
-    const data = await ReportService.getInventoryReportData(startDate, endDate, req.user);
-    console.log('Data fetched successfully, records:', {
-      shopInventory: data.shopInventory?.length,
-      storeInventory: data.storeInventory?.length,
-      lowStockAlerts: data.lowStockAlerts?.length
-    });
-
+    const report = await build(req.query, req.user);
+    const stamp = new Date().toISOString().slice(0, 10);
     if (format === 'pdf') {
-      console.log('Generating PDF...');
-      const pdfBuffer = await PDFGenerator.generateInventoryReport(data);
-      console.log('PDF generated, size:', pdfBuffer.length);
-      
+      const pdf = await PDFGenerator.generate(report);
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename=inventory_report_${Date.now()}.pdf`);
-      res.setHeader('Content-Length', pdfBuffer.length);
-      console.log('Headers set, sending PDF...');
-      res.send(pdfBuffer);
-
-    } else if (format === 'excel') {
-      console.log('Generating Excel...');
-      const workbook = ExcelGenerator.generateInventoryReport(data);
-      console.log('Excel workbook created');
-      
+      res.setHeader('Content-Disposition', `attachment; filename=${fileName}_${stamp}.pdf`);
+      return res.send(pdf);
+    }
+    if (format === 'excel') {
+      const xlsx = await ExcelGenerator.toBuffer(report);
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename=inventory_report_${Date.now()}.xlsx`);
-      console.log('Headers set, writing Excel...');
-      workbook.write(res);
-      console.log('Excel sent successfully');
-
-    } else {
-      // Return JSON data
-      console.log('Returning JSON data');
-      res.status(200).json({
-        success: true,
-        data: data
-      });
+      res.setHeader('Content-Disposition', `attachment; filename=${fileName}_${stamp}.xlsx`);
+      return res.send(xlsx);
     }
-
-    console.log('=== REPORT GENERATION COMPLETED ===');
-
+    return res.status(200).json({ success: true, data: report });
   } catch (error) {
-    console.error('!!! REPORT GENERATION ERROR:', error);
-    console.error('Error stack:', error.stack);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// @desc    Generate sales report
-// @route   GET /api/reports/sales
-// @access  Private
-exports.generateSalesReport = asyncHandler(async (req, res) => {
-  const { startDate, endDate, format = 'json' } = req.query;
-
-  if (!startDate || !endDate) {
-    return res.status(400).json({
-      success: false,
-      error: 'Start date and end date are required'
-    });
-  }
-
-  try {
-    const data = await ReportService.getSalesReportData(startDate, endDate, req.user);
-
-    if (format === 'pdf') {
-      const pdfBuffer = await PDFGenerator.generateSalesReport(data);
-      
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename=sales_report_${Date.now()}.pdf`);
-      res.send(pdfBuffer);
-
-    } else if (format === 'excel') {
-      const workbook = ExcelGenerator.generateSalesReport(data);
-      
-      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename=sales_report_${Date.now()}.xlsx`);
-      workbook.write(res);
-
-    } else {
-      res.status(200).json({
-        success: true,
-        data: data
-      });
+    if (error instanceof ReportService.ReportError) {
+      return res.status(error.status).json({ success: false, error: error.message });
     }
-
-  } catch (error) {
-    console.error('Sales report error:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    console.error(`${fileName} report error:`, error);
+    return res.status(500).json({ success: false, error: 'Failed to generate report' });
   }
-});
+};
 
-// @desc    Generate transfer report
-// @route   GET /api/reports/transfers
-// @access  Private
-exports.generateTransferReport = asyncHandler(async (req, res) => {
-  const { startDate, endDate, format = 'json' } = req.query;
+// @route GET /api/reports/inventory   (dates optional)
+exports.generateInventoryReport = handler((q, u) => ReportService.getInventoryReportData(q, u), 'inventory_report');
+// @route GET /api/reports/sales
+exports.generateSalesReport = handler((q, u) => ReportService.getSalesReportData(q, u), 'sales_report');
+// @route GET /api/reports/profit
+exports.generateProfitReport = handler((q, u) => ReportService.getProfitReportData(q, u), 'profit_report');
+// @route GET /api/reports/transfers
+exports.generateTransferReport = handler((q, u) => ReportService.getTransferReportData(q, u), 'transfer_report');
+// @route GET /api/reports/product-movement
+exports.generateProductMovementReport = handler((q, u) => ReportService.getProductMovementData(q, u), 'product_movement_report');
 
-  if (!startDate || !endDate) {
-    return res.status(400).json({
-      success: false,
-      error: 'Start date and end date are required'
-    });
-  }
-
-  try {
-    const data = await ReportService.getTransferReportData(startDate, endDate, req.user);
-
-    if (format === 'pdf') {
-      const pdfBuffer = await PDFGenerator.generateTransferReport(data);
-      
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename=transfer_report_${Date.now()}.pdf`);
-      res.send(pdfBuffer);
-
-    } else if (format === 'excel') {
-      const workbook = ExcelGenerator.generateTransferReport(data);
-      
-      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename=transfer_report_${Date.now()}.xlsx`);
-      workbook.write(res);
-
-    } else {
-      res.status(200).json({
-        success: true,
-        data: data
-      });
-    }
-
-  } catch (error) {
-    console.error('Transfer report error:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// @desc    Generate product movement report
-// @route   GET /api/reports/product-movement
-// @access  Private
-exports.generateProductMovementReport = asyncHandler(async (req, res) => {
-  const { startDate, endDate, format = 'json' } = req.query;
-
-  if (!startDate || !endDate) {
-    return res.status(400).json({
-      success: false,
-      error: 'Start date and end date are required'
-    });
-  }
-
-  try {
-    const data = await ReportService.getProductMovementData(startDate, endDate, req.user);
-
-    if (format === 'pdf') {
-      const pdfBuffer = await PDFGenerator.generateProductMovementReport(data);
-      
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename=product_movement_report_${Date.now()}.pdf`);
-      res.send(pdfBuffer);
-
-    } else if (format === 'excel') {
-      const workbook = ExcelGenerator.generateProductMovementReport(data);
-      
-      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename=product_movement_report_${Date.now()}.xlsx`);
-      workbook.write(res);
-
-    } else {
-      res.status(200).json({
-        success: true,
-        data: data
-      });
-    }
-
-  } catch (error) {
-    console.error('Product movement report error:', error);
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
-  }
-});
-
-// @desc    Get available report types
-// @route   GET /api/reports/types
-// @access  Private
-exports.getReportTypes = asyncHandler(async (req, res) => {
-  const reportTypes = [
-    {
-      id: 'inventory',
-      name: 'Inventory Report',
-      description: 'Current stock levels across all locations',
-      requiredParams: ['startDate', 'endDate']
-    },
-    {
-      id: 'sales',
-      name: 'Sales Report',
-      description: 'Daily, weekly or monthly sales figures',
-      requiredParams: ['startDate', 'endDate']
-    },
-    {
-      id: 'transfers',
-      name: 'Transfer Report',
-      description: 'All stock transfers between locations',
-      requiredParams: ['startDate', 'endDate']
-    },
-    {
-      id: 'product-movement',
-      name: 'Product Movement Report',
-      description: 'Product in/out movement analysis',
-      requiredParams: ['startDate', 'endDate']
-    }
-  ];
-
+// @route GET /api/reports/types
+exports.getReportTypes = (req, res) => {
   res.status(200).json({
     success: true,
-    data: reportTypes
+    data: [
+      { id: 'inventory', name: 'Inventory Report', description: 'Current stock and its value at cost, low stock alerts', requiredParams: [] },
+      { id: 'sales', name: 'Sales Report', description: 'Daily, per-shop and per-payment totals, top products', requiredParams: ['startDate', 'endDate'] },
+      { id: 'profit', name: 'Profit Report', description: 'Revenue, cost of goods and profit by product', requiredParams: ['startDate', 'endDate'] },
+      { id: 'transfers', name: 'Transfer Report', description: 'Stock moved from stores to shops', requiredParams: ['startDate', 'endDate'] },
+      { id: 'product-movement', name: 'Product Movement Report', description: 'Stock in and out by product and location', requiredParams: ['startDate', 'endDate'] },
+    ],
   });
-});
+};

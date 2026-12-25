@@ -136,13 +136,14 @@ describe('inventory and reports', () => {
     expect(ownerView.body.data).toHaveLength(1);
   });
 
-  it('reports need reports.view and a shop assignment; transfer reports are owner/admin only', async () => {
+  it('reports need reports.view and a shop assignment; transfer reports are shop-scoped', async () => {
     const { staff, shopA } = await createWorld({ staffPermissions: { reports: { view: true } } });
     const loner = await createUser({ username: 'loner', permissions: { reports: { view: true } } });
     const q = '?startDate=2024-01-01&endDate=2024-01-31';
     expect((await api().get(`/api/reports/sales${q}`).set(bearer(loner))).status).toBe(403);
     expect((await api().get(`/api/reports/sales${q}`).set(bearer(staff))).status).toBe(200);
-    expect((await api().get(`/api/reports/transfers${q}`).set(bearer(staff))).status).toBe(403);
+    // Transfer reports are limited to transfers into the user's shops (tests/reports.test.js).
+    expect((await api().get(`/api/reports/transfers${q}`).set(bearer(staff))).status).toBe(200);
     expect(shopA).toBeDefined();
   });
 

@@ -3,19 +3,20 @@ const express = require('express');
 const {
   generateInventoryReport,
   generateSalesReport,
+  generateProfitReport,
   generateTransferReport,
   generateProductMovementReport,
   getReportTypes,
 } = require('../controllers/reportController');
-const { protect, allow, authorize } = require('../middleware/auth');
+const { protect, allow } = require('../middleware/auth');
 const { shopAccess } = require('../middleware/shopAccess');
 const ErrorResponse = require('../utils/errorResponse');
 const { isFullAccess } = require('../utils/access');
 
 const router = express.Router();
 
-// The report service limits shop data to req.user.accessibleShopIds, but treats an empty
-// list as "no filter". Users without full access must therefore have at least one shop.
+// Reports are limited to the user's shops in the report service. Users without full access
+// and without any shop have nothing to report on.
 const requireShopAssignment = (req, res, next) => {
   if (isFullAccess(req.user)) return next();
   if (!req.user.accessibleShopIds || req.user.accessibleShopIds.length === 0) {
@@ -31,8 +32,9 @@ router.use(requireShopAssignment);
 
 router.get('/inventory', generateInventoryReport);
 router.get('/sales', generateSalesReport);
-// Transfer data is not shop-scoped in the report service: owners and admins only.
-router.get('/transfers', authorize('owner', 'admin'), generateTransferReport);
+router.get('/profit', generateProfitReport);
+// Transfers into the user's shops only (scoped in the report service).
+router.get('/transfers', generateTransferReport);
 router.get('/product-movement', generateProductMovementReport);
 router.get('/types', getReportTypes);
 
