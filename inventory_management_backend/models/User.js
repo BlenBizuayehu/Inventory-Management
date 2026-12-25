@@ -67,7 +67,9 @@ const UserSchema = new mongoose.Schema({
       editSelf: Boolean,
       editOthers: Boolean,
       deleteSelf: Boolean,
-      deleteOthers: Boolean
+      deleteOthers: Boolean,
+      // Explicit grant needed for a non-owner to edit or delete other admin accounts.
+      manageAdmins: Boolean
     },
     categories: {
       view: Boolean,
@@ -107,11 +109,19 @@ const UserSchema = new mongoose.Schema({
 });
 
 // Password hashing middleware
-UserSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
+// Plain-text passwords are never stored. Setting `user.password = '...'` hashes the value
+// into passwordHash on save; passwordHash itself is never re-hashed.
+UserSchema.virtual('password').set(function(value) {
+  this._plainPassword = value;
+});
+
+UserSchema.pre('save', async function() {
+  if (this._plainPassword === undefined) return;
+  if (typeof this._plainPassword !== 'string' || this._plainPassword.length < 8) {
+    throw new Error('Password must be at least 8 characters.');
+  }
+  this.passwordHash = await bcrypt.hash(this._plainPassword, 10);
+  this._plainPassword = undefined;
 });
 
 module.exports = mongoose.model('User', UserSchema);

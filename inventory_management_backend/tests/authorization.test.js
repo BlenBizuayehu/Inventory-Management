@@ -30,6 +30,9 @@ const PROTECTED = [
   ['get', '/api/sales', 'sales.view'],
   ['get', '/api/transfers', 'transfers.view'],
   ['get', '/api/reports/sales?startDate=2024-01-01&endDate=2024-01-31', 'reports.view'],
+  ['get', '/api/stores', 'inventoryManagement.view'],
+  ['get', `/api/stores/${id}`, 'inventoryManagement.view'],
+  ['get', '/api/transfers/locations', 'transfers.view'],
 ];
 
 // Routes that are owner/admin only, whatever the permissions.
@@ -48,9 +51,9 @@ const ROLE_ONLY = [
 const SIGNED_IN = [
   ['get', '/api/categories'],
   ['get', '/api/shops'],
-  ['get', '/api/stores'],
   ['get', '/api/settings'],
-  ['get', '/api/transfers/locations'],
+  ['get', '/api/products'],
+  ['get', `/api/products/${id}`],
   ['get', '/api/prices/grouped-by-invoice'],
 ];
 
@@ -69,7 +72,6 @@ describe('anonymous requests', () => {
 
   it.each([
     ['GET', '/api/health'],
-    ['GET', '/api/products'],
   ])('%s %s stays public', async (method, path) => {
     const res = await call(method.toLowerCase(), path);
     expect(res.status).toBe(200);

@@ -311,7 +311,9 @@ exports.getTransfer = async (req, res, next) => {
 // @access  Private
 exports.getLocations = async (req, res, next) => {
     try {
-        const shops = await Shop.find().select('name location');
+        // Staff only get their own shops; store names are needed to read their transfers.
+        const ids = accessibleShopIds(req.user);
+        const shops = await Shop.find(ids === null ? {} : { _id: { $in: ids } }).select('name location');
         const stores = await Store.find().select('name address');
         res.status(200).json({
             success: true,

@@ -48,9 +48,9 @@ const upload = multer({
 
 // --- Route Definitions ---
 
-// Public routes - no protection needed
-router.get("/", getAllProducts);
-router.get("/:id", getProduct);
+// Product data includes selling prices: signed-in users only.
+router.get("/", protect, getAllProducts);
+router.get("/:id", protect, getProduct);
 
 // REMOVED: The complex `protectedUpload` function is no longer needed.
 

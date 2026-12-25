@@ -1,6 +1,7 @@
 const Sale = require('../models/Sale');
 const Product = require('../models/Product');
 const InventoryShop = require('../models/InventoryShop');
+const InvoiceItem = require('../models/InvoiceItem');
 const Batch = require('../models/Batch');
 const mongoose = require('mongoose');
 const Credit=require('../models/Credit');
@@ -252,47 +253,51 @@ exports.getProductBatches = async (req, res) => {
   try {
     const { productId } = req.params;
     const { shop } = req.query;
-    
+
     if (!shop) {
-      throw new Error('Shop ID is required');
+      return res.status(400).json({ success: false, error: 'Shop ID is required' });
     }
     if (!canAccessShop(req.user, shop)) {
       return res.status(403).json({ success: false, error: 'Not authorized to access this shop' });
     }
-    
-    // Find inventory with batches for this product in the specified shop
-    const inventory = await Inventory.findOne({
-      product: productId,
-      shop
-    }).populate('batchBreakdown.batch', 'batchNumber currentPrice buyPrice');
-    
-    if (!inventory) {
-      return res.status(200).json({
-        success: true,
-        data: []
-      });
+    if (!mongoose.Types.ObjectId.isValid(productId) || !mongoose.Types.ObjectId.isValid(shop)) {
+      return res.status(400).json({ success: false, error: 'Invalid product or shop ID' });
     }
-    
-    // Filter batches with available quantity
-    const availableBatches = inventory.batchBreakdown
-      .filter(b => b.pieces > 0)
-      .map(b => ({
-        batchId: b.batch._id,
-        batchNumber: b.batch.batchNumber,
-        currentPrice: b.batch.currentPrice,
-        buyPrice: b.batch.buyPrice,
-        availableQuantity: b.pieces
-      }));
-    
-    res.status(200).json({
-      success: true,
-      data: availableBatches
-    });
+
+    // Shop stock is kept in InventoryShop, per batch number (read only here).
+    const [inventory, product] = await Promise.all([
+      InventoryShop.findOne({ product: productId, shop }).lean(),
+      Product.findById(productId).select('currentSellPrice').lean(),
+    ]);
+    if (!inventory || !product) {
+      return res.status(200).json({ success: true, data: [] });
+    }
+
+    const batchNumbers = [...new Set(inventory.batchBreakdown.map(b => b.batchNumber))];
+    const invoiceItems = await InvoiceItem.find({ product: productId, batchNumber: { $in: batchNumbers } })
+      .select('batchNumber buyPrice')
+      .lean();
+    const buyPriceByBatch = Object.fromEntries(invoiceItems.map(i => [i.batchNumber, i.buyPrice]));
+
+    const totals = {};
+    for (const b of inventory.batchBreakdown) {
+      const pieces = (b.packs || 0) * (b.packSize || 1) + (b.pieces || 0);
+      if (pieces <= 0) continue;
+      totals[b.batchNumber] = (totals[b.batchNumber] || 0) + pieces;
+    }
+
+    const availableBatches = Object.entries(totals).map(([batchNumber, availableQuantity]) => ({
+      batchId: batchNumber, // batches are identified by number in shop stock
+      batchNumber,
+      currentPrice: product.currentSellPrice || 0,
+      buyPrice: buyPriceByBatch[batchNumber] ?? null,
+      availableQuantity,
+    }));
+
+    res.status(200).json({ success: true, data: availableBatches });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    console.error('Error fetching product batches:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch batches' });
   }
 };
 

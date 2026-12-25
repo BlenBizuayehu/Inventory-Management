@@ -222,12 +222,10 @@ shopInventory: shopInventory.map(item => ({
         }
       };
 
-      // Apply shop-based filtering for non-admin users
-      if (user.accessibleShopIds && user.accessibleShopIds.length > 0) {
-        activityFilter.$or = [
-          { shop: { $in: user.accessibleShopIds } },
-          { store: { $exists: true } }
-        ];
+      // Users without full access only see movements of their own shops (no warehouse
+      // activity). The report route already refuses users without any shop.
+      if (user.role !== 'owner' && user.role !== 'admin') {
+        activityFilter.shop = { $in: user.accessibleShopIds || [] };
       }
 
       const activities = await InventoryActivity.find(activityFilter)

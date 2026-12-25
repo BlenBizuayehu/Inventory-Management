@@ -20,7 +20,7 @@ router.route('/')
   .get(canView, getTransfers)
   .post(authorize('admin', 'owner'), createTransfer);
 
-router.get('/locations', getLocations);
+router.get('/locations', canView, getLocations);
 
 router.route('/:id')
   .get(canView, getTransfer)

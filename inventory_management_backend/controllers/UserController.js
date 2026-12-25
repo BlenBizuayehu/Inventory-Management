@@ -14,6 +14,16 @@ const generateToken = (id, role) => {
 // Roles that can be given through the API. Owners come only from scripts/create-owner.js.
 const ASSIGNABLE_ROLES = ['admin', 'staff'];
 
+// Non-owners may manage staff; managing another admin needs userManagement.manageAdmins.
+const canManageTarget = (requester, target) => {
+  if (requester.role === 'owner') return true;
+  if (target.role === 'owner') return false;
+  if (target.role === 'admin' && String(target._id) !== String(requester._id)) {
+    return requester.permissions?.userManagement?.manageAdmins === true;
+  }
+  return true;
+};
+
 const selectUserFields = (user) => {
     if (!user) return null;
     const { passwordHash, ...userWithoutPassword } = user.toObject();
@@ -235,9 +245,13 @@ exports.updateUser = async (req, res) => {
     if (requestingUserRole !== 'owner' && !req.user.permissions?.userManagement?.editOthers) {
         return res.status(403).json({ success: false, error: 'You are not authorized to update this user.' });
     }
-    // Only an owner may change an owner account.
+    // Only an owner may change an owner account; other admins need the explicit
+    // userManagement.manageAdmins grant (editing yourself goes through /users/me).
     if (userToUpdate.role === 'owner' && requestingUserRole !== 'owner') {
         return res.status(403).json({ success: false, error: 'Owner accounts can only be changed by an owner.' });
+    }
+    if (!canManageTarget(req.user, userToUpdate)) {
+        return res.status(403).json({ success: false, error: 'You are not authorized to change other admin accounts.' });
     }
     const { username, email, role, showInTeam, permissions } = req.body;
     userToUpdate.username = username || userToUpdate.username;
@@ -270,6 +284,7 @@ exports.deleteUser = async (req, res) => {
     if (!userToDelete) return res.status(404).json({ success: false, error: 'User not found' });
     if (userToDelete.role === 'owner') return res.status(400).json({ success: false, error: 'Cannot delete the owner account.' });
     if (String(userToDelete._id) === String(req.user._id)) return res.status(400).json({ success: false, error: 'You cannot delete your own account.' });
+    if (!canManageTarget(req.user, userToDelete)) return res.status(403).json({ success: false, error: 'You are not authorized to delete other admin accounts.' });
     await userToDelete.deleteOne();
     res.status(200).json({ success: true, data: {} });
   } catch (error) {
