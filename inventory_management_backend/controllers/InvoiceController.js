@@ -8,6 +8,7 @@ const Batch=require("../models/Batch");
 const SystemSettings=require("../models/SystemSettings");
 const Placement = require("../models/Placement");
 const ProductPrice = require("../models/ProductPrice");
+const { round2 } = require("../utils/money");
 const { isValidObjectId } = require('mongoose');
 const mongoose= require('mongoose');
 const { Types: { ObjectId } } = mongoose;
@@ -86,7 +87,8 @@ const invoiceItems = await Promise.all(
       quantityBought: parseInt(item.quantityBought),
       unitMode: item.unitMode || 'piece',
       piecesPerPack: item.piecesPerPack || 1,
-      quantityRemaining: parseInt(item.quantityBought),
+      // Unplaced pieces (placements are counted in pieces).
+      quantityRemaining: itemPieces(item.unitMode || 'piece', parseInt(item.quantityBought), item.piecesPerPack || 1),
       batchNumber: `${savedInvoice.invoiceNumber}-${item.product}`
     });
     
@@ -114,10 +116,10 @@ const invoiceItems = await Promise.all(
 
     
 
-    // Calculate totals
-    const subtotal = invoiceItems.reduce((sum, item) => sum + (item.buyPrice * item.quantityBought), 0);
-    const vatAmount = subtotal * vatRate;
-    const total = subtotal + vatAmount;
+    // Totals: buyPrice is per piece (as entered and shown in the app).
+    const subtotal = round2(invoiceItems.reduce((sum, item) => sum + item.buyPrice * itemPieces(item.unitMode, item.quantityBought, item.piecesPerPack), 0));
+    const vatAmount = round2(subtotal * vatRate);
+    const total = round2(subtotal + vatAmount);
 
     // Update invoice with totals
     savedInvoice.subtotal = subtotal;
@@ -293,14 +295,14 @@ exports.updateInvoice = async (req, res) => {
 
       const settings = await SystemSettings.getSettings();
       const all = await InvoiceItem.find({ invoice: invoice._id }).session(session);
-      const subtotal = all.reduce((sum, i) => sum + i.buyPrice * i.quantityBought, 0);
+      const subtotal = round2(all.reduce((sum, i) => sum + i.buyPrice * itemPieces(i.unitMode, i.quantityBought, i.piecesPerPack), 0));
       invoice.supplier = supplierDoc._id;
       invoice.supplierName = supplierDoc.name;
       invoice.invoiceNumber = invoiceNumber;
       invoice.invoiceDate = new Date(invoiceDate);
       invoice.subtotal = subtotal;
-      invoice.vatAmount = subtotal * settings.vatRate;
-      invoice.total = subtotal + invoice.vatAmount;
+      invoice.vatAmount = round2(subtotal * settings.vatRate);
+      invoice.total = round2(subtotal + invoice.vatAmount);
       await invoice.save({ session });
       return invoice;
     });

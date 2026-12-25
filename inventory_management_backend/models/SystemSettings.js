@@ -4,6 +4,8 @@ const systemSettingsSchema = new mongoose.Schema({
   vatRate: { type: Number, default: 0.15 },
   currency: { type: String, default: 'ETB' },
   language: { type: String, default: 'en' },
+  // Largest discount, as a percentage of the pre-VAT subtotal, that non-owners may give.
+  maxDiscountPercent: { type: Number, default: 10, min: 0, max: 100 },
   exchangeRates: {
     type: Map,
     of: Number,

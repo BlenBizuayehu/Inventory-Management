@@ -67,9 +67,11 @@ const addEntries = (doc, allocations, extra = {}) => {
   }
 };
 
-// Takes `pieces` from the breakdown, oldest entries first. Returns the batches used.
-const takeFifo = (doc, pieces, label) => {
-  const available = doc ? doc.batchBreakdown.reduce((sum, b) => sum + piecesOf(b), 0) : 0;
+// Takes `pieces` from the breakdown, oldest entries first (only `batchNumber` when given).
+// Returns the batches used.
+const takeFifo = (doc, pieces, label, batchNumber) => {
+  const usable = (b) => !batchNumber || b.batchNumber === batchNumber;
+  const available = doc ? doc.batchBreakdown.filter(usable).reduce((sum, b) => sum + piecesOf(b), 0) : 0;
   if (available < pieces) {
     throw new StockError(`Insufficient stock for ${label}: ${available} pieces available, ${pieces} requested.`, 409);
   }
@@ -77,6 +79,7 @@ const takeFifo = (doc, pieces, label) => {
   let left = pieces;
   for (const b of doc.batchBreakdown) {
     if (left <= 0) break;
+    if (!usable(b)) continue;
     const have = piecesOf(b);
     const take = Math.min(have, left);
     if (take <= 0) continue;
@@ -133,9 +136,9 @@ const addToShop = async (session, { product, shop, allocations, sourceTransfer }
   return doc;
 };
 
-const removeFromShop = async (session, { product, shop, pieces, label = 'product' }) => {
+const removeFromShop = async (session, { product, shop, pieces, label = 'product', batchNumber }) => {
   const doc = await loadShop(session, product, shop);
-  const used = takeFifo(doc, pieces, label);
+  const used = takeFifo(doc, pieces, batchNumber ? `${label} (batch ${batchNumber})` : label, batchNumber);
   await doc.save({ session });
   return used;
 };

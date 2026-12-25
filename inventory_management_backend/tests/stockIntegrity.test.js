@@ -221,7 +221,7 @@ describe('sales', () => {
     const { invoice, item } = await createInvoice();
     await place(invoice, item, 2);
     await transfer(2);
-    const other = await Product.create({ name: 'Grease', category: product.category, piecesPerPack: 1 });
+    const other = await Product.create({ name: 'Grease', category: product.category, piecesPerPack: 1, currentSellPrice: 5 });
     const res = await sell(1, 0, world.owner, [{ product: other._id, packs: 1, unitPrice: 5 }]);
     expect(res.status).toBe(409);
     expect(await shopQty()).toBe(24);

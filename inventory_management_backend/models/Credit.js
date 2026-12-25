@@ -22,6 +22,11 @@ const CreditSchema = new Schema({
         ref: 'Shop',
         required: true
     },
+    // Set for credits created after customers were introduced.
+    customer: {
+        type: Schema.Types.ObjectId,
+        ref: 'Customer'
+    },
     customerName: {
         type: String,
         required: true

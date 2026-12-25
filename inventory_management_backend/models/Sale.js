@@ -41,7 +41,15 @@ const SaleItemSchema = new Schema({
   // --- No changes to these existing fields ---
   batch: { type: Schema.Types.ObjectId, ref: 'Batch', required: false },
   batchNumber: { type: String, required: false },
-  costPrice: { type: Number, required: false }
+  // Cost per piece (weighted over the batches sold); absent when a batch's cost is unknown.
+  costPrice: { type: Number, required: false },
+  // Batches the pieces came from, with their cost per piece.
+  batches: [{
+    _id: false,
+    batchNumber: String,
+    pieces: Number,
+    costPrice: Number
+  }]
 });
 
 
@@ -89,6 +97,9 @@ const SaleSchema = new Schema({
   subtotal: { type: Number, required: true, min: 0 },
   discount: { type: Number, default: 0 },
   total: { type: Number, required: true, min: 0 },
+  // Cost of goods sold and profit before VAT, after discount (absent if any cost is unknown).
+  totalCost: { type: Number, required: false },
+  grossProfit: { type: Number, required: false },
   paymentDetails: { type: String, required: false },
   notes: { type: String, required: false },
   batchTrackingEnabled: { type: Boolean, default: false },

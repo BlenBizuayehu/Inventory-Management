@@ -36,6 +36,7 @@ const shopReferences = (id) => firstReference([
   ['sales', model('Sale').exists({ shop: id })],
   ['transfers', model('Transfer').exists({ toLocation: String(id) })],
   ['credits', model('Credit').exists({ shop: id })],
+  ['customers', model('Customer').exists({ shop: id })],
 ]);
 
 const supplierReferences = (supplier) => firstReference([

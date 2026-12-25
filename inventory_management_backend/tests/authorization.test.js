@@ -33,6 +33,13 @@ const PROTECTED = [
   ['get', '/api/stores', 'inventoryManagement.view'],
   ['get', `/api/stores/${id}`, 'inventoryManagement.view'],
   ['get', '/api/transfers/locations', 'transfers.view'],
+  ['get', '/api/credits', 'sales.view'],
+  ['post', `/api/credits/${id}/pay`, 'sales.edit'],
+  ['get', '/api/customers', 'sales.view'],
+  ['post', '/api/customers', 'sales.create'],
+  ['get', `/api/customers/${id}`, 'sales.view'],
+  ['put', `/api/customers/${id}`, 'sales.create'],
+  ['get', `/api/customers/${id}/statement`, 'sales.view'],
 ];
 
 // Routes that are owner/admin only, whatever the permissions.
@@ -42,7 +49,7 @@ const ROLE_ONLY = [
   ['delete', `/api/stores/${id}`],
   ['post', '/api/transfers'],
   ['delete', `/api/transfers/${id}`],
-  ['get', '/api/credits'],
+  ['delete', `/api/customers/${id}`],
   ['post', '/api/user-shops'],
   ['post', '/api/products'],
 ];
