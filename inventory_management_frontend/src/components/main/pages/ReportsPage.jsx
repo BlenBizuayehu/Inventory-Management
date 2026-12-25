@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { FaCalendarAlt, FaChartBar, FaFileExcel, FaFilePdf, FaSpinner } from 'react-icons/fa';
+import { FaCalendarAlt, FaChartBar, FaEye, FaFileExcel, FaFilePdf, FaSpinner } from 'react-icons/fa';
 import './ReportsPage.css';
+import ReportView from './ReportView';
 
 // Make sure you have this api service
 import api from '../../../api';
@@ -10,14 +11,21 @@ const ReportsPage = () => {
     { 
       id: 1, 
       name: 'Inventory Report', 
-      description: 'Current stock levels across all locations',
-      endpoint: '/reports/inventory'
+      description: 'Current stock and its value at cost (dates not needed)',
+      endpoint: '/reports/inventory',
+      noDates: true
     },
     { 
       id: 2, 
       name: 'Sales Report', 
-      description: 'Daily, weekly or monthly sales figures',
+      description: 'Daily, per-shop and per-payment totals, top products',
       endpoint: '/reports/sales'
+    },
+    {
+      id: 5,
+      name: 'Profit Report',
+      description: 'Revenue, cost of goods sold and profit by product',
+      endpoint: '/reports/profit'
     },
     { 
       id: 3, 
@@ -38,6 +46,7 @@ const ReportsPage = () => {
   const [selectedReport, setSelectedReport] = useState(null);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const [currentReport, setCurrentReport] = useState(null);
 
   const [dateRange, setDateRange] = useState({
     start: new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0],
@@ -54,8 +63,6 @@ const ReportsPage = () => {
     const report = reportTypes.find(r => r.id === reportId);
     if (!report) return;
 
-    console.log('Frontend: Starting report generation', { reportId, format, dateRange });
-
     // SET LOADING STATE
     setLoading(true);
     setSelectedReport(reportId);
@@ -64,24 +71,25 @@ const ReportsPage = () => {
 
     try {
       // Validate dates
-      if (!dateRange.start || !dateRange.end) {
-        throw new Error('Please select both start and end dates');
+      if (!report.noDates) {
+        if (!dateRange.start || !dateRange.end) {
+          throw new Error('Please select both start and end dates');
+        }
+        if (dateRange.start > dateRange.end) {
+          throw new Error('The start date must be on or before the end date');
+        }
       }
 
-      const params = new URLSearchParams({
+      const params = new URLSearchParams(report.noDates ? { format } : {
         startDate: dateRange.start,
         endDate: dateRange.end,
         format: format
       });
 
-      console.log('Frontend: Making API call to', `${report.endpoint}?${params}`);
-
       const response = await api.get(`${report.endpoint}?${params}`, {
         responseType: format === 'pdf' || format === 'excel' ? 'blob' : 'json',
         timeout: 30000
       });
-
-      console.log('Frontend: API response received', response.status);
 
       if (format === 'pdf' || format === 'excel') {
         // Handle file download
@@ -106,21 +114,16 @@ const ReportsPage = () => {
         setSuccess(`${report.name} downloaded successfully!`);
         
       } else {
-        // Handle JSON response
-        console.log('JSON data:', response.data);
-        setSuccess(`${report.name} data loaded successfully!`);
+        // Show the report on screen (same data as the downloads).
+        setCurrentReport(response.data.data);
       }
 
     } catch (error) {
-      console.error('Frontend: Report generation failed', error);
-      
       // Enhanced error handling
       if (error.code === 'ECONNABORTED') {
         setError('Request timeout - please try again');
       } else if (error.response?.status === 413) {
         setError('Report too large - try a smaller date range');
-      } else if (error.response?.status === 500) {
-        setError('Server error - please contact administrator');
       } else if (error.response?.data) {
         // Try to read error message from blob if it's a file response
         if (error.response.data instanceof Blob) {
@@ -142,7 +145,6 @@ const ReportsPage = () => {
     } finally {
       setLoading(false);
       setSelectedReport(null);
-      console.log('Frontend: Report generation process completed');
     }
   };
 
@@ -210,6 +212,13 @@ const ReportsPage = () => {
             <h3>{report.name}</h3>
             <p>{report.description}</p>
             <div className="report-actions">
+              <button
+                onClick={() => generateReport(report.id, 'json')}
+                className="report-button view"
+                disabled={loading}
+              >
+                <FaEye /> View
+              </button>
               <button 
                 onClick={() => generateReport(report.id, 'pdf')}
                 className="report-button pdf"
@@ -228,6 +237,8 @@ const ReportsPage = () => {
           </div>
         ))}
       </div>
+
+      {currentReport && <ReportView report={currentReport} />}
     </div>
   );
 };

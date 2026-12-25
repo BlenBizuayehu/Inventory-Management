@@ -7,15 +7,23 @@ import {
   FaFileAlt,
   FaOilCan,
   FaTruckMoving,
+  FaUserFriends,
   FaUsersCog
 } from 'react-icons/fa';
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { usePermissions } from '../../../hooks/usePermissions';
+import { NAV_MAIN, dashboardPath } from '../../../navigation';
 import './Navbar.css';
 import Sidebar from "./Sidebar";
 
+const ICONS = {
+  overview: <FaOilCan />, products: <FaBoxes />, invoice: <FaClipboardList />, transfer: <FaTruckMoving />,
+  sales: <FaChartLine />, customers: <FaUserFriends />, users: <FaUsersCog />, reports: <FaFileAlt />,
+};
+
 function Navbar() {
   const location = useLocation();
-  const navigate = useNavigate();
+  const { hasAnyPermission } = usePermissions();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
 
@@ -38,13 +46,9 @@ function Navbar() {
         </div>
 
         <div className="nav-links">
-          <NavLink to="/owner/dashboard/overview" icon={<FaOilCan />} label="Inventory" currentPath={location.pathname} />
-          <NavLink to="/owner/dashboard/products" icon={<FaBoxes />} label="Products" currentPath={location.pathname} />
-          <NavLink to="/owner/dashboard/invoice" icon={<FaClipboardList />} label="Purchases" currentPath={location.pathname} />
-          <NavLink to="/owner/dashboard/transfer" icon={<FaTruckMoving />} label="Transfers" currentPath={location.pathname} />
-          <NavLink to="/owner/dashboard/sales" icon={<FaChartLine />} label="Sales" currentPath={location.pathname} />
-          <NavLink to="/owner/dashboard/users" icon={<FaUsersCog />} label="Users" currentPath={location.pathname} />
-          <NavLink to="/owner/dashboard/reports" icon={<FaFileAlt />} label="Reports" currentPath={location.pathname} />
+          {NAV_MAIN.filter((item) => hasAnyPermission(item.any)).map((item) => (
+            <NavLink key={item.path} to={dashboardPath(item.path)} icon={ICONS[item.path]} label={item.label} currentPath={location.pathname} />
+          ))}
         </div>
 
         

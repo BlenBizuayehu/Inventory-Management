@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../../api"; // make sure path is correct
+import { useAuth } from "../../../context/AuthContext";
 import "./Login.css";
 
 function Login() {
@@ -11,6 +12,7 @@ function Login() {
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
+  const { login: signIn } = useAuth();
 
   const login = async (e) => {
     e.preventDefault();
@@ -27,13 +29,13 @@ function Login() {
     try {
       const res = await api.post("/users/login", { username, password });
 
-      // Successful login
-      localStorage.setItem("token", res.data.token);
+      // Successful login: keep the token and the user (role and permissions).
+      signIn(res.data.token, res.data.data);
       setSuccess("Login Successful!");
       navigate("/owner/dashboard/overview");
     } catch (err) {
       console.error("Login error:", err);
-      setError(err.response?.data?.message || "Login failed. Please try again.");
+      setError(err.response?.data?.error || err.response?.data?.message || "Login failed. Please try again.");
     } finally {
       setIsLoading(false);
     }

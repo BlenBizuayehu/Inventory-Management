@@ -113,4 +113,23 @@ describe('product fields and listing', () => {
     const one = await api().get(`/api/products/${raw.insertedId}`).set(bearer(world.staff));
     expect(one.body.data.name).toBe('Legacy');
   });
+
+  test('a form can clear optional fields but cannot set catalogueKey', async () => {
+    const h = bearer(world.owner);
+    const created = await api().post('/api/products').set(h)
+      .send({ name: 'F', category: cat._id, sku: 'F-1', brand: 'TotalEnergies', reorderLevel: 4, catalogueKey: 'te-eth-fake' });
+    expect(created.status).toBe(201);
+    const id = created.body.data._id;
+    expect((await Product.findById(id)).catalogueKey).toBeUndefined();
+
+    const res = await api().put(`/api/products/${id}`).set(h).send({ sku: '', reorderLevel: '', brand: 'Other', catalogueKey: 'te-eth-x' });
+    expect(res.status).toBe(200);
+    const saved = (await Product.findById(id)).toObject();
+    expect(saved.sku).toBeUndefined();
+    expect(saved.reorderLevel).toBeUndefined();
+    expect(saved.brand).toBe('Other');
+    expect(saved.catalogueKey).toBeUndefined();
+    // Two products without SKUs do not collide on the partial unique index.
+    expect((await api().post('/api/products').set(h).send({ name: 'G', category: cat._id, sku: '' })).status).toBe(201);
+  });
 });

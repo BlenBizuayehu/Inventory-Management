@@ -262,7 +262,7 @@ const handleSubmit = async (e) => {
 
     setSubmitSuccess(true);
     setTimeout(() => {
-      navigate(isEditMode ? `/invoices/edit/${invoiceId}` : '/invoices');
+      navigate(isEditMode ? `/owner/dashboard/invoices/edit/${invoiceId}` : '/owner/dashboard/invoices');
     }, 1500);
     
     } catch (error) {

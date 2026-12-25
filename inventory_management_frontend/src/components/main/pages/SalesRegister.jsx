@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FaBarcode, FaHistory, FaInfoCircle, FaSave, FaSearch, FaShoppingCart, FaSpinner, FaTimes } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
-import api from '../../../api';
+import api, { errorMessage } from '../../../api';
 import './SalesRegister.css';
 
 const SalesRegister = () => {
@@ -12,6 +12,8 @@ const SalesRegister = () => {
   const [saleItems, setSaleItems] = useState([]);
   const [customerName, setCustomerName] = useState('');
   const [customerContact, setCustomerContact] = useState(''); // New state for customer contact
+  const [customerId, setCustomerId] = useState(''); // optional registered customer
+  const [shopCustomers, setShopCustomers] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState('Cash'); // Default to 'Cash'
   const [paymentDetails, setPaymentDetails] = useState('');
   const [notes, setNotes] = useState('');
@@ -52,7 +54,7 @@ const SalesRegister = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await api.get(`/products?keyword=${searchTerm}&limit=10`);
+        const res = await api.get('/products', { params: { search: searchTerm, page: 1, limit: 10 } });
         setProducts(res.data.data);
       } catch (err) {
         setError('Failed to fetch products');
@@ -61,6 +63,25 @@ const SalesRegister = () => {
     if (searchTerm.length > 2) fetchProducts();
     else setProducts([]);
   }, [searchTerm]);
+
+  // Registered customers of the selected shop (optional on any sale, used for credit accounts).
+  useEffect(() => {
+    setCustomerId('');
+    setShopCustomers([]);
+    if (!shopId) return;
+    api.get('/customers', { params: { shop: shopId, limit: 100 } })
+      .then((res) => setShopCustomers(res.data?.data || []))
+      .catch(() => setShopCustomers([]));
+  }, [shopId]);
+
+  const chooseCustomer = (id) => {
+    setCustomerId(id);
+    const c = shopCustomers.find((x) => x._id === id);
+    if (c) {
+      setCustomerName(c.name);
+      setCustomerContact(c.phone || '');
+    }
+  };
 
   useEffect(() => {
     const fetchTodaysSales = async () => {
@@ -217,6 +238,7 @@ const SalesRegister = () => {
         // Customer info, crucial for credit sales
         customerName: customerName.trim(),
         customerContact: customerContact.trim(),
+        ...(customerId && { customer: customerId }),
         // Map items to the structure the backend expects
         items: saleItems.map(item => ({
           product: item.product,
@@ -237,6 +259,7 @@ const SalesRegister = () => {
       setSaleItems([]);
       setCustomerName('');
       setCustomerContact('');
+      setCustomerId('');
       setDiscount(0);
       setPaymentDetails('');
       setNotes('');
@@ -244,7 +267,7 @@ const SalesRegister = () => {
 
     } catch (err) {
       console.error('Sale creation error:', err);
-      setError(err.response?.data?.error || 'Failed to register sale. Please try again.');
+      setError(errorMessage(err, 'Failed to register sale. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -502,6 +525,17 @@ const SalesRegister = () => {
           </div>
 
           {/* Conditional rendering for credit sales */}
+          {shopCustomers.length > 0 && (
+            <div className="form-group">
+              <label htmlFor="sale-customer">Registered customer (optional):</label>
+              <select id="sale-customer" value={customerId} onChange={(e) => chooseCustomer(e.target.value)}>
+                <option value="">Walk-in / not registered</option>
+                {shopCustomers.map((c) => (
+                  <option key={c._id} value={c._id}>{c.name}{c.phone ? ` (${c.phone})` : ''}</option>
+                ))}
+              </select>
+            </div>
+          )}
           {paymentMethod === 'Credit' && (
             <>
               <div className="form-group">
@@ -509,7 +543,7 @@ const SalesRegister = () => {
                 <input
                   type="text"
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(e) => { setCustomerName(e.target.value); setCustomerId(''); }}
                   placeholder="Required for credit"
                   required
                 />

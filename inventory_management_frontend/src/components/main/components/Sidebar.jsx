@@ -2,10 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { FaSignOutAlt, FaTimes, FaUser, FaUserCircle } from 'react-icons/fa';
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../../context/AuthContext";
+import { usePermissions } from "../../../hooks/usePermissions";
+import { NAV_MORE, dashboardPath } from "../../../navigation";
 import "./Sidebar.css";
 
 export default function Sidebar({ isOpen, onClose, position = "right" }) {
   const navigate = useNavigate();
+  const { logout } = useAuth();
+  const { hasAnyPermission } = usePermissions();
 
    const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef(null);
@@ -13,7 +18,7 @@ export default function Sidebar({ isOpen, onClose, position = "right" }) {
   
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    logout();
     navigate("/");
   };
  
@@ -86,13 +91,9 @@ export default function Sidebar({ isOpen, onClose, position = "right" }) {
           
           <h3>More Options</h3>
           <div className="sidebar-links">
-            <button onClick={() => handleNavigation("/owner/dashboard/suppliers")}>Suppliers</button>
-            <button onClick={() => handleNavigation("/owner/dashboard/credits")}>Receivables</button>
-            <button onClick={() => handleNavigation("/owner/dashboard/settings")}>Settings</button>
-            <button onClick={() => handleNavigation("/owner/dashboard/product-prices")}>Prices</button>
-            <button onClick={() => handleNavigation("/owner/dashboard/shops")}>Shops</button>
-            <button onClick={() => handleNavigation("/owner/dashboard/stores")}>Stores</button>
-            <button onClick={() => handleNavigation("/owner/dashboard/user-shop")}>Assign shop to user</button>
+            {NAV_MORE.filter((item) => hasAnyPermission(item.any)).map((item) => (
+              <button key={item.path} onClick={() => handleNavigation(dashboardPath(item.path))}>{item.label}</button>
+            ))}
 
           </div>
         </div>

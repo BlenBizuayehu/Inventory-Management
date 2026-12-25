@@ -1,0 +1,36 @@
+/* Shared controls for list pages: search bars, pagination, data tables, report tables. */
+.product-search, .list-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.product-search input, .list-toolbar input { flex: 1 1 220px; padding: .55rem .75rem; border: 1px solid #ccc; border-radius: 6px; }
+.product-search select, .list-toolbar select { padding: .55rem .75rem; border: 1px solid #ccc; border-radius: 6px; }
+.product-search button, .list-toolbar button, .btn-primary { padding: .55rem 1rem; border: none; border-radius: 6px; background: #e74c3c; color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
+.btn-secondary { padding: .5rem .9rem; border: 1px solid #2c3e50; border-radius: 6px; background: #fff; color: #2c3e50; cursor: pointer; }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: .6; cursor: not-allowed; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
+.pagination button { padding: .4rem .9rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: pointer; }
+.pagination button:disabled { opacity: .5; cursor: not-allowed; }
+.sku { color: #7f8c8d; }
+.page { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+.page h1 { color: #2c3e50; }
+.card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.08); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.data-table-wrap { width: 100%; overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.data-table th, .data-table td { padding: .55rem .6rem; border-bottom: 1px solid #e0e0e0; text-align: left; }
+.data-table th { background: #f8f9fa; color: #2c3e50; white-space: nowrap; }
+.data-table td.num, .data-table th.num { text-align: right; }
+.data-table tr.clickable { cursor: pointer; }
+.data-table tr.clickable:hover { background: #f5f5f5; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .75rem; margin: 1rem 0; }
+.summary-grid .summary-item { background: #f8f9fa; border-radius: 8px; padding: .75rem 1rem; }
+.summary-grid .summary-item span { display: block; color: #7f8c8d; font-size: .85rem; }
+.summary-grid .summary-item strong { font-size: 1.2rem; color: #2c3e50; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; }
+.form-grid label { display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; color: #2c3e50; }
+.form-grid input, .form-grid select, .form-grid textarea { padding: .5rem .65rem; border: 1px solid #ccc; border-radius: 6px; }
+.field-error { color: #c0392b; font-size: .85rem; }
+.inline-error { background: #fdecea; color: #8a1c12; padding: .6rem .9rem; border-radius: 6px; margin: .5rem 0; }
+.inline-success { background: #e8f6ee; color: #1e7b45; padding: .6rem .9rem; border-radius: 6px; margin: .5rem 0; }
+@media (max-width: 640px) {
+  .page { padding: .5rem; }
+  .data-table { font-size: .82rem; }
+  .data-table th, .data-table td { padding: .4rem; }
+}

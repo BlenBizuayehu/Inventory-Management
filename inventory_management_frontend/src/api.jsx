@@ -1,14 +1,18 @@
-// src/api.js
+// src/api.jsx
 import axios from "axios";
 
-// Environment-aware base URL
-const dev = "http://localhost:5000/api";
-const prod = "https://inventory-management-yaij.onrender.com/api";
-console.log("NODE_ENV:", process.env.NODE_ENV);
+// The backend origin comes from VITE_API_URL (e.g. https://your-api.onrender.com), set at build
+// time. Without it, development uses the local backend.
+const fallbackOrigin = import.meta.env.DEV ? "http://localhost:5000" : "";
+const origin = String(import.meta.env.VITE_API_URL || fallbackOrigin).replace(/\/+$/, "").replace(/\/api$/, "");
+if (!origin && !import.meta.env.DEV) {
+  console.error("VITE_API_URL is not set: API requests will go to this site's own origin.");
+}
 
-export const API_BASE_URL = process.env.NODE_ENV === "production" ? prod : dev;
+// Base for files served by the backend (uploaded images): `${ASSET_BASE_URL}/uploads/...`.
+export const ASSET_BASE_URL = origin;
+export const API_BASE_URL = `${origin}/api`;
 
-// Create Axios instance
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -46,5 +50,8 @@ api.interceptors.response.use(
   }
 );
 
+// The most useful message from an API error, for showing to the user.
+export const errorMessage = (err, fallback = "Something went wrong. Please try again.") =>
+  err?.response?.data?.error || err?.response?.data?.message || err?.message || fallback;
 
 export default api;

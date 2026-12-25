@@ -21,7 +21,7 @@ function ReceivablesPage() {
             const res = await api.get('/credits');
             setCredits(res.data.data);
         } catch (err) {
-            setError('Failed to fetch receivables data.');
+            setError(err.response?.data?.error || 'Failed to fetch receivables data.');
         } finally {
             setLoading(false);
         }

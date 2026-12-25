@@ -12,6 +12,22 @@ const { productReferences, refusal } = require('../utils/references');
 // Optional filters: search (name, SKU, brand), category, brand. With `page` the result is
 // paginated (limit up to 100) and includes `pagination`; without it every match is returned,
 // as before.
+// Optional catalogue fields: "" from a form means "not set". catalogueKey is only set by the
+// catalogue import.
+const OPTIONAL_FIELDS = ['sku', 'brand', 'packagingSize', 'reorderLevel', 'referencePurchasePrice'];
+const cleanBody = (body) => {
+  const data = { ...body };
+  delete data.catalogueKey;
+  const unset = {};
+  for (const f of OPTIONAL_FIELDS) {
+    if (data[f] === '' || data[f] === null) {
+      delete data[f];
+      unset[f] = '';
+    }
+  }
+  return { data, unset };
+};
+
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 exports.getAllProducts = asyncHandler(async (req, res, next) => {
   const { search, category, brand, page } = req.query;
@@ -62,7 +78,7 @@ exports.getProduct = asyncHandler(async (req, res, next) => {
  */
 
 exports.createProduct = asyncHandler(async (req, res, next) => {
-  const productData = { ...req.body, user: req.user.id };
+  const productData = { ...cleanBody(req.body).data, user: req.user.id };
   const product = await Product.create(productData);
 
   if (req.file) {
@@ -93,7 +109,8 @@ exports.createProduct = asyncHandler(async (req, res, next) => {
  * @access  Private/Admin
  */
 exports.updateProduct = asyncHandler(async (req, res, next) => {
-  const updateData = { ...req.body };
+  const { data: updateData, unset } = cleanBody(req.body);
+  if (Object.keys(unset).length) updateData.$unset = unset;
 
   if (req.file) {
     const newFileName = `photo_${req.params.id}${path.parse(req.file.originalname).ext}`;

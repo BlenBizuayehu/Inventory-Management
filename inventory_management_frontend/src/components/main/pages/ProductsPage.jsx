@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { FaBoxOpen, FaChevronDown, FaChevronUp, FaEdit, FaListUl, FaPlus, FaTrash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom"; // Add this import
-import api, { API_BASE_URL } from '../../../api';
+import api, { ASSET_BASE_URL, errorMessage } from '../../../api';
 import "./ProductsPage.css";
 
+
+// Optional catalogue fields; empty means "not set".
+const CATALOGUE_FIELDS = ["sku", "brand", "packagingSize", "reorderLevel", "referencePurchasePrice"];
+const EMPTY_CATALOGUE_FIELDS = Object.fromEntries(CATALOGUE_FIELDS.map((f) => [f, ""]));
 
 const ProductsPage = () => {
   const [products, setProducts] = useState([]);
@@ -17,7 +21,8 @@ const ProductsPage = () => {
     piecesPerPack: 1,
     image: null,
     imageUrl: "",
-    newCategory: ""
+    newCategory: "",
+    ...EMPTY_CATALOGUE_FIELDS
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);  // Add this
@@ -74,7 +79,9 @@ const [submitError, setSubmitError] = useState(null);    // Add this
         unit: productToEdit.unit || "piece",
         piecesPerPack: productToEdit.piecesPerPack || 1,
         image: null,
-        imageUrl: productToEdit.imageUrl ? `${API_BASE_URL}/uploads/${productToEdit.imageUrl}` : ""
+        imageUrl: productToEdit.imageUrl ? `${ASSET_BASE_URL}/uploads/${productToEdit.imageUrl}` : "",
+        newCategory: "",
+        ...Object.fromEntries(CATALOGUE_FIELDS.map((f) => [f, productToEdit[f] ?? ""]))
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -134,17 +141,21 @@ const [submitError, setSubmitError] = useState(null);    // Add this
       formDataToSend.append("category", formData.category);
       formDataToSend.append("unit", formData.unit);
       formDataToSend.append("piecesPerPack", formData.piecesPerPack);
+      // Empty optional fields are sent as "" so an edit can clear them (the server unsets them).
+      for (const f of CATALOGUE_FIELDS) {
+        if (editingId || String(formData[f]).trim() !== "") formDataToSend.append(f, String(formData[f]).trim());
+      }
       if (formData.image) formDataToSend.append("image", formData.image);
       
       if (editingId) {
         await api.put(`/products/${editingId}`, formDataToSend, { headers: { "Content-Type": "multipart/form-data" } });
       } else {
-        await api.post("/products", formDataToSend, { headers: { "Content-Type": "multipart-form-data" } });
+        await api.post("/products", formDataToSend, { headers: { "Content-Type": "multipart/form-data" } });
       }
       resetForm();
       fetchAllData();
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to save product.");
+      setError(errorMessage(err, "Failed to save product."));
     } finally {
       setIsSubmitting(false);
     }
@@ -157,7 +168,7 @@ const [submitError, setSubmitError] = useState(null);    // Add this
     imageUrlRef.current = null;
     setFormData({
       name: "", description: "", category: "", unit: "piece",
-      piecesPerPack: 1, image: null, imageUrl: "", newCategory: ""
+      piecesPerPack: 1, image: null, imageUrl: "", newCategory: "", ...EMPTY_CATALOGUE_FIELDS
     });
     setEditingId(null);
   };
@@ -311,6 +322,27 @@ const [submitError, setSubmitError] = useState(null);    // Add this
         </div>
 
         <div className="form-group">
+          <label htmlFor="product-brand">Brand</label>
+          <input id="product-brand" type="text" name="brand" maxLength={60} value={formData.brand} onChange={handleChange} placeholder="e.g. TotalEnergies" />
+        </div>
+        <div className="form-group">
+          <label htmlFor="product-sku">SKU (optional, must be unique)</label>
+          <input id="product-sku" type="text" name="sku" maxLength={60} value={formData.sku} onChange={handleChange} />
+        </div>
+        <div className="form-group">
+          <label htmlFor="product-packaging">Packaging size</label>
+          <input id="product-packaging" type="text" name="packagingSize" maxLength={40} value={formData.packagingSize} onChange={handleChange} placeholder="e.g. 4 L" />
+        </div>
+        <div className="form-group">
+          <label htmlFor="product-reorder">Reorder level (pieces)</label>
+          <input id="product-reorder" type="number" min="0" step="1" name="reorderLevel" value={formData.reorderLevel} onChange={handleChange} />
+        </div>
+        <div className="form-group">
+          <label htmlFor="product-refprice">Reference purchase price (per piece)</label>
+          <input id="product-refprice" type="number" min="0" step="0.01" name="referencePurchasePrice" value={formData.referencePurchasePrice} onChange={handleChange} />
+        </div>
+
+        <div className="form-group">
           <label>Product Image</label>
           <input type="file" accept="image/*" onChange={handleImageChange} />
           {formData.imageUrl && (
@@ -365,7 +397,7 @@ const [submitError, setSubmitError] = useState(null);    // Add this
                     {product.imageUrl ? (
                       // --- THIS IS THE FIX ---
                       // Construct the full URL for display
-                      <img src={`${API_BASE_URL}/uploads/${product.imageUrl}`} alt={product.name} />
+                      <img src={`${ASSET_BASE_URL}/uploads/${product.imageUrl}`} alt={product.name} />
                     ) : (
                       <div className="image-placeholder"><FaBoxOpen /></div>
                     )}

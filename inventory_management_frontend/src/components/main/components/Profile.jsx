@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FaCamera, FaEdit, FaLock, FaSave, FaUser } from 'react-icons/fa';
-import api, { API_BASE_URL } from '../../../api'; // Import API_BASE_URL
+import api, { ASSET_BASE_URL } from '../../../api'; // uploaded files are served from the backend origin
 import './Profile.css';
 
 const Profile = () => {
@@ -34,7 +34,7 @@ const Profile = () => {
         email: user.email,
         showInTeam: user.showInTeam,
         // Construct the full URL for display
-        profileImage: user.profileImage ? `${API_BASE_URL}${user.profileImage}` : ''
+        profileImage: user.profileImage ? `${ASSET_BASE_URL}${user.profileImage}` : ''
       });
     } catch (error) {
       handleDisplayMessage('Failed to load profile data.', 'error');
@@ -104,7 +104,7 @@ const Profile = () => {
       // --- FIX: Update the profileImage state with the new full URL ---
       setFormData(prev => ({
         ...prev,
-        profileImage: `${API_BASE_URL}${response.data.data.profileImage}`
+        profileImage: `${ASSET_BASE_URL}${response.data.data.profileImage}`
       }));
       handleDisplayMessage('Profile image updated', 'success');
     } catch (error) {

@@ -54,7 +54,8 @@ useEffect(() => {
           Math.max(1, Number(product.packSize) || 1)
         );
         const quantityBought = Number(item.quantityBought) || 0;
-        const totalPieces = quantityBought * packSize;
+        // Pack-mode lines are bought in packs, piece-mode lines in pieces (as the server counts).
+        const totalPieces = item.unitMode === 'pack' ? quantityBought * packSize : quantityBought;
 
         console.log('Placement store IDs:', existingPlacements.map(p => p.store));
 console.log('Available store IDs:', stores.map(s => s._id));
@@ -188,7 +189,7 @@ const handleSubmit = async () => {
         </div>
       );
     } else {
-      setError(err.response?.data?.message || err.message || 'Submission failed. Please try again.');
+      setError(err.response?.data?.error || err.response?.data?.message || err.message || 'Submission failed. Please try again.');
     }
   } finally {
     setIsLoading(false);
