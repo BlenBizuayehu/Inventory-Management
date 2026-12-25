@@ -1,11 +1,16 @@
 const express = require('express');
-const router = express.Router();
 const storeController = require('../controllers/StoreController');
+const { protect, authorize } = require('../middleware/auth');
 
-router.post('/', storeController.createStore);
+const router = express.Router();
+
+router.use(protect);
+
+// Store (warehouse) names are needed across the app; changes are for owners and admins.
 router.get('/', storeController.getAllStores);
 router.get('/:id', storeController.getStore);
-router.put('/:id', storeController.updateStore);
-router.delete('/:id', storeController.deleteStore);
+router.post('/', authorize('owner', 'admin'), storeController.createStore);
+router.put('/:id', authorize('owner', 'admin'), storeController.updateStore);
+router.delete('/:id', authorize('owner', 'admin'), storeController.deleteStore);
 
 module.exports = router;

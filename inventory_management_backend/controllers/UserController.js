@@ -8,8 +8,11 @@ dotenv.config();
 
 // Helper function to generate JWT
 const generateToken = (id, role) => {
-  return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '1h' });
 };
+
+// Roles that can be given through the API. Owners come only from scripts/create-owner.js.
+const ASSIGNABLE_ROLES = ['admin', 'staff'];
 
 const selectUserFields = (user) => {
     if (!user) return null;
@@ -36,10 +39,17 @@ exports.registerUser = async (req, res) => {
     if (!username || !password || !email) {
       return res.status(400).json({ success: false, error: 'Username, password, and email are required.' });
     }
+    // Owner accounts are only created by the first-owner setup script.
+    if (role && !ASSIGNABLE_ROLES.includes(role)) {
+      return res.status(400).json({ success: false, error: `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}.` });
+    }
+    if (String(password).length < 8) {
+      return res.status(400).json({ success: false, error: 'Password must be at least 8 characters.' });
+    }
 
-    const userExists = await User.findOne({ email });
+    const userExists = await User.findOne({ $or: [{ email }, { username }] });
     if (userExists) {
-      return res.status(400).json({ success: false, error: 'A user with this email already exists.' });
+      return res.status(400).json({ success: false, error: 'A user with this email or username already exists.' });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -58,7 +68,7 @@ exports.registerUser = async (req, res) => {
       passwordHash,
       role: role || 'staff',
       showInTeam: showInTeam === 'true',
-      permissions: parsedPermissions||getDefaultPermissions,
+      permissions: parsedPermissions || getDefaultPermissions(),
       // Handle image upload with Cloudinary or similar in a separate step if needed
     });
 
@@ -69,21 +79,9 @@ exports.registerUser = async (req, res) => {
 };
 
 
-// Helper function for default permissions
-function getDefaultPermissions(role) {
-  const basePermissions = {
-    inventoryManagement: { view: false, edit: false, delete: false },
-    priceManagement: { view: false, edit: false },
-    // ... other permission categories with default false values
-  };
-
-  if (role === 'admin') {
-    // Set some default permissions for admin
-    basePermissions.inventoryManagement.view = true;
-    basePermissions.userManagement.view = true;
-  }
-
-  return basePermissions;
+// New users start with no permissions; the owner grants them explicitly.
+function getDefaultPermissions() {
+  return {};
 }
 
 
@@ -237,14 +235,25 @@ exports.updateUser = async (req, res) => {
     if (requestingUserRole !== 'owner' && !req.user.permissions?.userManagement?.editOthers) {
         return res.status(403).json({ success: false, error: 'You are not authorized to update this user.' });
     }
+    // Only an owner may change an owner account.
+    if (userToUpdate.role === 'owner' && requestingUserRole !== 'owner') {
+        return res.status(403).json({ success: false, error: 'Owner accounts can only be changed by an owner.' });
+    }
     const { username, email, role, showInTeam, permissions } = req.body;
     userToUpdate.username = username || userToUpdate.username;
     userToUpdate.email = email || userToUpdate.email;
     userToUpdate.showInTeam = typeof showInTeam !== 'undefined' ? showInTeam : userToUpdate.showInTeam;
     
     // Only owner can change roles and permissions
+    // Owner role changes are not possible here: owners are created by the setup script and
+    // an owner cannot be demoted (which could lock everyone out).
     if (requestingUserRole === 'owner') {
-        userToUpdate.role = role || userToUpdate.role;
+        if (role && role !== userToUpdate.role) {
+            if (userToUpdate.role === 'owner' || !ASSIGNABLE_ROLES.includes(role)) {
+                return res.status(400).json({ success: false, error: `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}, and owner roles cannot be changed.` });
+            }
+            userToUpdate.role = role;
+        }
         userToUpdate.permissions = permissions || userToUpdate.permissions;
     }
     const updatedUser = await userToUpdate.save();
@@ -260,6 +269,7 @@ exports.deleteUser = async (req, res) => {
     const userToDelete = await User.findById(req.params.id);
     if (!userToDelete) return res.status(404).json({ success: false, error: 'User not found' });
     if (userToDelete.role === 'owner') return res.status(400).json({ success: false, error: 'Cannot delete the owner account.' });
+    if (String(userToDelete._id) === String(req.user._id)) return res.status(400).json({ success: false, error: 'You cannot delete your own account.' });
     await userToDelete.deleteOne();
     res.status(200).json({ success: true, data: {} });
   } catch (error) {
@@ -305,9 +315,9 @@ exports.updateProfile = async (req, res) => {
 };
 
 exports.getMe = (async (req, res, next) => {
-
+  const { passwordHash, ...user } = req.user; // never returned, even if present
   res.status(200).json({
     success: true,
-    data: req.user 
+    data: user
   });
 });

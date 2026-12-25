@@ -1,4 +1,5 @@
 const Shop = require('../models/Shop');
+const { accessibleShopIds, canAccessShop } = require('../utils/access');
 
 // Create a new shop
 exports.createShop = async (req, res) => {
@@ -14,7 +15,9 @@ exports.createShop = async (req, res) => {
 // Get all shops
 exports.getAllShops = async (req, res) => {
   try {
-    const shops = await Shop.find();
+    // Users without full access only see the shops they are assigned to.
+    const ids = accessibleShopIds(req.user);
+    const shops = await Shop.find(ids === null ? {} : { _id: { $in: ids } });
     res.json(shops);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -24,6 +27,9 @@ exports.getAllShops = async (req, res) => {
 // Get single shop
 exports.getShop = async (req, res) => {
   try {
+    if (!canAccessShop(req.user, req.params.id)) {
+      return res.status(403).json({ message: 'Not authorized to access this shop' });
+    }
     const shop = await Shop.findById(req.params.id);
     if (!shop) return res.status(404).json({ message: 'Shop not found' });
     res.json(shop);

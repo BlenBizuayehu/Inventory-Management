@@ -65,27 +65,32 @@ exports.getRecentActivities = asyncHandler(async (req, res) => {
   const { limit = 10, shopIds } = req.query;
   
   let activityFilter = {};
-  
-  // Apply shop filter for non-admin users
-  if (!hasFullAccess(req.user) && req.user.accessibleShopIds && req.user.accessibleShopIds.length > 0) {
+  const allowedShopIds = (req.user.accessibleShopIds || []).map(id => id.toString());
+
+  // Apply shop filter for non-admin users. Users without any shop assignment see nothing.
+  if (!hasFullAccess(req.user)) {
+    if (allowedShopIds.length === 0) {
+      return res.status(200).json({ success: true, data: [], userRole: req.user.role });
+    }
     activityFilter = { 
       $or: [
-        { shop: { $in: req.user.accessibleShopIds } },
+        { shop: { $in: allowedShopIds } },
         { store: { $exists: true } } // Include store activities too
       ]
     };
   }
   
-  // If specific shop IDs are requested, filter by them
+  // If specific shop IDs are requested, filter by them (only among the user's shops)
   if (shopIds) {
-    const shopIdArray = shopIds.split(',').map(id => id.trim());
-    activityFilter.shop = { $in: shopIdArray };
+    let shopIdArray = shopIds.split(',').map(id => id.trim());
+    if (!hasFullAccess(req.user)) shopIdArray = shopIdArray.filter(id => allowedShopIds.includes(id));
+    activityFilter = { shop: { $in: shopIdArray } };
   }
 
   const activities = await InventoryActivity.find(activityFilter)
     .sort({ createdAt: -1 })
-    .limit(parseInt(limit))
-    .populate('user', 'name')
+    .limit(Math.min(Math.max(parseInt(limit, 10) || 10, 1), 100))
+    .populate('user', 'username')
     .populate('product', 'name sku')
     .populate('store', 'name')
     .populate('shop', 'name');

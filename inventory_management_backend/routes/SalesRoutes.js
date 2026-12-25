@@ -1,38 +1,21 @@
 const express = require('express');
-const router = express.Router();
 const saleController = require('../controllers/SalesController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, allow } = require('../middleware/auth');
 
-router.post(
-  '/',
-  protect,
-  authorize('cashier', 'admin', 'owner'),
-  saleController.createSale
-);
+const router = express.Router();
+const FULL = ['owner', 'admin'];
 
-router.get(
-  '/',
-  protect,
-  saleController.getSales
-);
+router.use(protect);
 
-//Add this new route
-router.get(
-  '/today',
-  protect,
-  saleController.getTodaysSales
-);
+// Staff sell only when explicitly granted sales.create, and only in their assigned shops
+// (checked in the controller).
+router.post('/', allow({ roles: FULL, permissions: ['sales.create'] }), saleController.createSale);
 
-router.get(
-  '/:id',
-  protect,
-  saleController.getSale
-);
-
-router.get(
-  '/batches/:productId',
-  protect,
-  saleController.getProductBatches
-);
+// Reads are limited to the user's shops in the controller.
+const canView = allow({ roles: FULL, permissions: ['sales.view', 'sales.create'] });
+router.get('/', canView, saleController.getSales);
+router.get('/today', canView, saleController.getTodaysSales);
+router.get('/batches/:productId', canView, saleController.getProductBatches);
+router.get('/:id', canView, saleController.getSale);
 
 module.exports = router;

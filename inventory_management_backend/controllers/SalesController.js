@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const Credit=require('../models/Credit');
 const InventoryActivity = require('../models/InventoryActivity');
 const SystemSettings = require('../models/SystemSettings');
+const { canAccessShop, shopScope } = require('../utils/access');
 
 /**
  * @desc    Create a new sale
@@ -52,6 +53,13 @@ const performStockDeduction = (batchBreakdown, totalPiecesToDeduct) => {
 
 
 exports.createSale = async (req, res) => {
+  // Sellers may only sell in shops they are assigned to (owners and admins: any shop).
+  if (!req.body?.shop) {
+    return res.status(400).json({ success: false, error: 'Shop ID is required' });
+  }
+  if (!canAccessShop(req.user, req.body.shop)) {
+    return res.status(403).json({ success: false, error: 'Not authorized to sell in this shop' });
+  }
   const session = await mongoose.startSession();
   session.startTransaction();
 
@@ -162,8 +170,10 @@ exports.getSales = async (req, res) => {
       };
     }
     
+    // Limit to the user's shops; a requested shop outside them matches nothing.
+    Object.assign(filter, shopScope(req.user));
     if (shop) {
-      filter.shop = shop;
+      filter.shop = canAccessShop(req.user, shop) ? shop : { $in: [] };
     }
     
     if (batchTracking) {
@@ -176,7 +186,7 @@ exports.getSales = async (req, res) => {
       // is not found, the populated field will be `null` instead of crashing the query.
       .populate('customer') // Populates the entire customer document
       .populate('items.product') // Populates the product within each item
-      .populate('createdBy') // Populates the entire user document
+      .populate('createdBy', 'username email role') // never the password hash
       .populate('shop') // Also populate the shop for display
       .sort({ createdAt: -1 });
     // --- END OF CORRECTION ---
@@ -213,7 +223,8 @@ exports.getSale = async (req, res) => {
       .populate('createdBy', 'name')
       .populate('shop', 'name location');
     
-    if (!sale) {
+    // Sales in other shops are reported as not found.
+    if (!sale || !canAccessShop(req.user, sale.shop?._id || sale.shop)) {
       return res.status(404).json({
         success: false,
         error: 'Sale not found'
@@ -244,6 +255,9 @@ exports.getProductBatches = async (req, res) => {
     
     if (!shop) {
       throw new Error('Shop ID is required');
+    }
+    if (!canAccessShop(req.user, shop)) {
+      return res.status(403).json({ success: false, error: 'Not authorized to access this shop' });
     }
     
     // Find inventory with batches for this product in the specified shop
@@ -300,6 +314,10 @@ exports.getTodaysSales = async (req, res) => {
         success: false, 
         error: 'Invalid shop ID format' 
       });
+    }
+
+    if (!canAccessShop(req.user, shop)) {
+      return res.status(403).json({ success: false, error: 'Not authorized to access this shop' });
     }
 
     const today = new Date();

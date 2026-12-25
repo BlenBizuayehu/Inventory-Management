@@ -1,12 +1,15 @@
-
-const { createCategory, getCategories, updateCategory,  deleteCategory} =require("../controllers/CategoryController") ;
-const express=require("express");
+const express = require('express');
+const { createCategory, getCategories, updateCategory, deleteCategory } = require('../controllers/CategoryController');
+const { protect, allow } = require('../middleware/auth');
 
 const router = express.Router();
+const FULL = ['owner', 'admin'];
 
-router.get('/', getCategories);   // Get all categories
-router.post('/', createCategory);    // Create new category
-router.put('/:id', updateCategory);  // Update category
-router.delete('/:id', deleteCategory); // Delete category
+router.use(protect);
+
+router.get('/', getCategories);
+router.post('/', allow({ roles: FULL, permissions: ['categories.add'] }), createCategory);
+router.put('/:id', allow({ roles: FULL, permissions: ['categories.edit'] }), updateCategory);
+router.delete('/:id', allow({ roles: FULL, permissions: ['categories.delete'] }), deleteCategory);
 
 module.exports = router;

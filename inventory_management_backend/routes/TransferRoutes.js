@@ -5,30 +5,28 @@ const {
   getLocations,
   updateTransfer,
   deleteTransfer,
-  getTransfer, // Make sure this is imported
-  getTransferHistory
+  getTransfer,
+  getTransferHistory,
 } = require('../controllers/TransferController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, allow } = require('../middleware/auth');
 
 const router = express.Router();
-// Corrected route order
+const canView = allow({ roles: ['owner', 'admin'], permissions: ['transfers.view'] });
+
 router.use(protect);
 
-// Transfer routes
+// Reads are limited to transfers into the user's shops in the controller.
 router.route('/')
-  .get(getTransfers)
+  .get(canView, getTransfers)
   .post(authorize('admin', 'owner'), createTransfer);
 
-// Locations route - MOVED BEFORE :id ROUTE
 router.get('/locations', getLocations);
 
-// ID-based routes
 router.route('/:id')
-  .get(getTransfer)
+  .get(canView, getTransfer)
   .put(authorize('admin', 'owner'), updateTransfer)
   .delete(authorize('admin', 'owner'), deleteTransfer);
 
-// History route
-router.get('/:id/history', getTransferHistory);
+router.get('/:id/history', canView, getTransferHistory);
 
 module.exports = router;

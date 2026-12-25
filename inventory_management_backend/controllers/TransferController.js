@@ -7,6 +7,14 @@ const InventoryStore = require('../models/InventoryStore');
 const InventoryShop = require('../models/InventoryShop');
 const InventoryActivity = require('../models/InventoryActivity');
 const Batch = require('../models/Batch'); // Ensure this model exists
+const { accessibleShopIds, canAccessShop } = require('../utils/access');
+
+// Users without full access only see transfers into their assigned shops.
+const transferScope = (user) => {
+    const ids = accessibleShopIds(user);
+    return ids === null ? {} : { toLocation: { $in: ids } };
+};
+const canSeeTransfer = (user, transfer) => accessibleShopIds(user) === null || canAccessShop(user, transfer.toLocation);
 
 // @desc    Create new transfer
 // @route   POST /api/transfers
@@ -261,7 +269,7 @@ exports.deleteTransfer = async (req, res, next) => {
 // In controllers/transfers.js
 exports.getTransfers = async (req, res, next) => {
   try {
-    const transfers = await Transfer.find()
+    const transfers = await Transfer.find(transferScope(req.user))
       .populate([
         { path: 'products.product', select: 'name sku packSize' },
         { path: 'transferredBy', select: 'name email' },
@@ -289,7 +297,7 @@ exports.getTransfer = async (req, res, next) => {
         { path: 'toLocation', select: 'name' }
       ]);
 
-    if (!transfer) {
+    if (!transfer || !canSeeTransfer(req.user, transfer)) {
       return res.status(404).json({ success: false, error: 'Transfer not found' });
     }
     res.status(200).json({ success: true, data: transfer });
@@ -326,7 +334,7 @@ exports.getTransferHistory = async (req, res, next) => {
             .populate('editHistory.editedBy', 'name email')
             .populate('editHistory.previousState.products.product', 'name sku packSize');
 
-        if (!transfer) {
+        if (!transfer || !canSeeTransfer(req.user, transfer)) {
             return res.status(404).json({ success: false, error: 'Transfer not found' });
         }
         res.status(200).json({ success: true, data: transfer.editHistory });
