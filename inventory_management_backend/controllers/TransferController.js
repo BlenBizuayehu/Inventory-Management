@@ -14,6 +14,7 @@ const transferScope = (user) => {
 const canSeeTransfer = (user, transfer) => accessibleShopIds(user) === null || canAccessShop(user, transfer.toLocation);
 
 const stock = require('../Services/stockService');
+const { readTransferRequest, applyTransfer, reverseTransfer, recordTransfer } = require('../Services/transferService');
 
 const sendError = (res, err, fallback) => {
     if (err instanceof stock.StockError) {
@@ -23,99 +24,12 @@ const sendError = (res, err, fallback) => {
     return res.status(500).json({ success: false, error: fallback });
 };
 
-// Validates the locations and lines of a transfer request. Returns normalized lines.
-const readTransferRequest = async (session, body) => {
-    const { products, fromLocation, toLocation } = body || {};
-    if (!Array.isArray(products) || products.length === 0) throw new stock.StockError('Products array is required.');
-    if (!mongoose.Types.ObjectId.isValid(fromLocation) || !mongoose.Types.ObjectId.isValid(toLocation)) {
-        throw new stock.StockError('Invalid source or destination location.');
-    }
-    const fromStore = await Store.findById(fromLocation).select('name').session(session).lean();
-    const toShop = await Shop.findById(toLocation).select('name').session(session).lean();
-    if (!fromStore || !toShop) throw new stock.StockError('Invalid source or destination location.');
-
-    const lines = [];
-    for (const item of products) {
-        if (!mongoose.Types.ObjectId.isValid(item.product)) throw new stock.StockError('Invalid product.');
-        const product = await Product.findById(item.product).select('name piecesPerPack').session(session).lean();
-        if (!product) throw new stock.StockError('Product not found.');
-        const packSize = product.piecesPerPack || 1;
-        const pieces = stock.parseQuantity(item, packSize, product.name);
-        if (pieces === 0) continue;
-        lines.push({ product, packSize, pieces, packs: Number(item.packs || 0), loose: Number(item.pieces || 0) });
-    }
-    if (lines.length === 0) throw new stock.StockError('Enter a quantity for at least one product.');
-    return { fromStore, toShop, lines };
-};
-
-// Moves the lines from the store to the shop and records activities. Returns transfer products.
-const applyTransfer = async (session, { transferId, fromStore, toShop, lines, userId, date }) => {
-    const transferProducts = [];
-    for (const line of lines) {
-        const productId = line.product._id;
-        const allocations = await stock.removeFromStore(session, {
-            product: productId, store: fromStore._id, pieces: line.pieces, label: line.product.name,
-        });
-        await stock.addToShop(session, { product: productId, shop: toShop._id, allocations, sourceTransfer: transferId });
-        transferProducts.push({
-            product: productId, productName: line.product.name, packs: line.packs, pieces: line.loose,
-            piecesPerPack: line.packSize, allocations,
-        });
-        const common = {
-            product: productId, packs: line.packs, pieces: line.loose, packSize: line.packSize,
-            quantity: line.pieces, user: userId, transfer: transferId,
-        };
-        await InventoryActivity.create([{
-            ...common, type: 'transfer', store: fromStore._id, direction: 'out',
-            description: `Transferred ${line.pieces} pieces to ${toShop.name}`,
-            destination: toShop._id, destinationModel: 'Shop', createdAt: date,
-        }, {
-            ...common, type: 'receipt', shop: toShop._id, direction: 'in',
-            description: `Received ${line.pieces} pieces from ${fromStore.name}`,
-            source: fromStore._id, sourceModel: 'Store', createdAt: date,
-        }], { session, ordered: true });
-    }
-    return transferProducts;
-};
-
-// Puts a transfer's stock back: out of the shop (exact batches) and into the store.
-const reverseTransfer = async (session, transfer) => {
-    const legacy = transfer.products.some((p) => !p.allocations || p.allocations.length === 0);
-    if (legacy) {
-        throw new stock.StockError('This transfer was recorded before batch tracking and cannot be reversed automatically. Adjust stock with a new transfer instead.', 409);
-    }
-    for (const item of transfer.products) {
-        const allocations = item.allocations.map((a) => ({ batchNumber: a.batchNumber, packSize: a.packSize, pieces: a.pieces }));
-        await stock.removeExactFromShop(session, {
-            product: item.product, shop: transfer.toLocation, allocations, sourceTransfer: transfer._id, label: item.productName || 'product',
-        });
-        await stock.addToStore(session, { product: item.product, store: transfer.fromLocation, allocations });
-    }
-    await InventoryActivity.deleteMany({ transfer: transfer._id }, { session });
-};
-
 // @desc    Create new transfer (moves stock from a store to a shop)
 // @route   POST /api/transfers
 // @access  Private/Admin
 exports.createTransfer = async (req, res) => {
     try {
-        const transfer = await stock.runInTransaction(async (session) => {
-            const { fromStore, toShop, lines } = await readTransferRequest(session, req.body);
-            const transferId = new mongoose.Types.ObjectId();
-            const date = req.body.transferDate ? new Date(req.body.transferDate) : new Date();
-            const products = await applyTransfer(session, { transferId, fromStore, toShop, lines, userId: req.user._id, date });
-            const doc = new Transfer({
-                _id: transferId,
-                fromLocation: String(fromStore._id),
-                toLocation: String(toShop._id),
-                transferDate: date,
-                transferredBy: req.user._id,
-                notes: req.body.notes || `Transfer from ${fromStore.name} to ${toShop.name}`,
-                products,
-            });
-            await doc.save({ session });
-            return doc;
-        });
+        const transfer = await stock.runInTransaction((session) => recordTransfer(session, { user: req.user, body: req.body }));
         res.status(201).json({ success: true, data: transfer });
     } catch (err) {
         sendError(res, err, 'Transfer failed');

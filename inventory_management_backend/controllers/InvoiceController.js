@@ -12,131 +12,26 @@ const { round2 } = require("../utils/money");
 const { isValidObjectId } = require('mongoose');
 const mongoose= require('mongoose');
 const { Types: { ObjectId } } = mongoose;
+const stock = require('../Services/stockService');
+const { recordInvoice, itemPieces } = require('../Services/purchaseService');
 
+// Creates an invoice with its items in one transaction (Services/purchaseService).
 exports.createInvoice = async (req, res) => {
   try {
-    // Enhanced validation
-    const requiredFields = ['supplier', 'invoiceNumber', 'items'];
-    const missingFields = requiredFields.filter(field => !req.body[field]);
-    
-    if (missingFields.length > 0) {
-      return res.status(400).json({
-        message: `Missing required fields: ${missingFields.join(', ')}`,
-        success: false
-      });
-    }
-
-    // Validate items array
-    if (!Array.isArray(req.body.items) || req.body.items.length === 0) {
-      return res.status(400).json({
-        message: 'At least one invoice item is required',
-        success: false
-      });
-    }
-
-    // Check if supplier exists
-    const supplier = await Supplier.findById(req.body.supplier);
-    if (!supplier) {
-      return res.status(400).json({
-        message: 'Supplier not found',
-        success: false
-      });
-    }
-
-    // Check for duplicate invoice number
-    const existingInvoice = await Invoice.findOne({ 
-      invoiceNumber: req.body.invoiceNumber 
-    });
-    
-    if (existingInvoice) {
-      return res.status(400).json({
-        message: 'Invoice number already exists',
-        success: false
-      });
-    }
-
-    // Get system settings (VAT rate)
-     const settings = await SystemSettings.getSettings();
-    const vatRate = settings.vatRate; // Use the VAT rate from settings
-    const currency = settings.currency; 
-
-
-    // Create the invoice
-    const invoice = new Invoice({
-      supplier: req.body.supplier,
-      supplierName: supplier.name,
-      invoiceNumber: req.body.invoiceNumber,
-      invoiceDate: new Date(req.body.invoiceDate),
-      currency: currency
-    });
-
-    const savedInvoice = await invoice.save();
-
-    // Create invoice items with enhanced validation
-    // Create invoice items with enhanced validation
-const invoiceItems = await Promise.all(
-  req.body.items.map(async (item) => {
-    if (!item.product || !item.buyPrice || !item.quantityBought) {
-      throw new Error('Invalid item data');
-    }
-    
-    const invoiceItem = new InvoiceItem({
-      invoice: savedInvoice._id,
-      product: item.product,
-      buyPrice: parseFloat(item.buyPrice),
-      quantityBought: parseInt(item.quantityBought),
-      unitMode: item.unitMode || 'piece',
-      piecesPerPack: item.piecesPerPack || 1,
-      // Unplaced pieces (placements are counted in pieces).
-      quantityRemaining: itemPieces(item.unitMode || 'piece', parseInt(item.quantityBought), item.piecesPerPack || 1),
-      batchNumber: `${savedInvoice.invoiceNumber}-${item.product}`
-    });
-    
-    const savedItem = await invoiceItem.save();
-
-    // Create batch with all required fields
-    await Batch.create({
-      invoiceItem: savedItem._id,
-      product: item.product, // Required field
-      batchNumber: savedItem.batchNumber,
-      originalQuantity: item.quantityBought,
-      remainingQuantity: item.quantityBought, // Required field
-      packSize: item.piecesPerPack || 1,
-      purchasePrice: item.buyPrice,
-      currentPrice: item.buyPrice * 1.2,
-      // Optional fields
-      location: req.body.location || 'main-store',
-      availablePacks: Math.floor(item.quantityBought / (item.piecesPerPack || 1)),
-      availablePieces: item.quantityBought % (item.piecesPerPack || 1)
-    });
-    
-    return savedItem;
-  })
-);
-
-    
-
-    // Totals: buyPrice is per piece (as entered and shown in the app).
-    const subtotal = round2(invoiceItems.reduce((sum, item) => sum + item.buyPrice * itemPieces(item.unitMode, item.quantityBought, item.piecesPerPack), 0));
-    const vatAmount = round2(subtotal * vatRate);
-    const total = round2(subtotal + vatAmount);
-
-    // Update invoice with totals
-    savedInvoice.subtotal = subtotal;
-    savedInvoice.vatAmount = vatAmount;
-    savedInvoice.total = total;
-    await savedInvoice.save();
-
+    const { invoice, items } = await stock.runInTransaction((session) => recordInvoice(session, { body: req.body || {} }));
     res.status(201).json({
       message: 'Invoice created successfully',
       success: true,
       data: {
-        invoice: savedInvoice,
-        items: invoiceItems,
-        nextStep: `/batch-placement/${savedInvoice._id}`
+        invoice,
+        items,
+        nextStep: `/batch-placement/${invoice._id}`
       }
     });
   } catch (error) {
+    if (error instanceof stock.StockError) {
+      return res.status(error.status).json({ message: error.message, success: false });
+    }
     console.error('Invoice creation error:', error);
     res.status(500).json({
       message: error.message || 'Server error',
@@ -178,7 +73,6 @@ exports.getAllInvoices = async (req, res) => {
 };
 
 
-const itemPieces = (unitMode, quantity, piecesPerPack) => (unitMode === 'pack' ? quantity * (piecesPerPack || 1) : quantity);
 const placedPiecesByItem = async (invoiceId, session) => {
   const placements = await Placement.find({ invoice: invoiceId }).session(session).lean();
   const byItem = {};

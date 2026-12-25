@@ -8,7 +8,10 @@
     "create-owner": "node scripts/create-owner.js",
     "stock:check": "node scripts/repair-stock.js",
     "stock:repair": "node scripts/repair-stock.js --repair",
-    "catalogue:import": "node scripts/catalogue-import.js"
+    "catalogue:import": "node scripts/catalogue-import.js",
+    "seed:check": "node scripts/seed-demo.js",
+    "seed": "node scripts/seed-demo.js --apply",
+    "seed:remove": "node scripts/seed-demo.js --remove"
   },
   "keywords": [],
   "author": "",
