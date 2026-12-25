@@ -8,49 +8,13 @@ const Credit=require('../models/Credit');
 const InventoryActivity = require('../models/InventoryActivity');
 const SystemSettings = require('../models/SystemSettings');
 const { canAccessShop, shopScope } = require('../utils/access');
+const stock = require('../Services/stockService');
 
 /**
  * @desc    Create a new sale
  * @route   POST /api/sales
  * @access  Private
  */
-
-
-// --- HELPER FUNCTION (From your example) ---
-const performStockDeduction = (batchBreakdown, totalPiecesToDeduct) => {
-    let newBatchBreakdown = JSON.parse(JSON.stringify(batchBreakdown));
-    let piecesLeftToDeduct = totalPiecesToDeduct;
-    const deductedBatches = [];
-
-    for (const batch of newBatchBreakdown) {
-        if (piecesLeftToDeduct <= 0) break;
-
-        const totalPiecesInBatch = (batch.packs * batch.packSize) + batch.pieces;
-        const piecesToDeductFromThisBatch = Math.min(piecesLeftToDeduct, totalPiecesInBatch);
-
-        if (piecesToDeductFromThisBatch > 0) {
-            deductedBatches.push({
-                batchNumber: batch.batchNumber,
-                packSize: batch.packSize,
-                packs: Math.floor(piecesToDeductFromThisBatch / batch.packSize),
-                pieces: piecesToDeductFromThisBatch % batch.packSize,
-            });
-
-            const remainingPiecesInBatch = totalPiecesInBatch - piecesToDeductFromThisBatch;
-            batch.packs = Math.floor(remainingPiecesInBatch / batch.packSize);
-            batch.pieces = remainingPiecesInBatch % batch.packSize;
-            
-            piecesLeftToDeduct -= piecesToDeductFromThisBatch;
-        }
-    }
-
-    if (piecesLeftToDeduct > 0) {
-        throw new Error('Deduction logic failed to find enough pieces, despite initial validation.');
-    }
-    newBatchBreakdown = newBatchBreakdown.filter(b => b.packs > 0 || b.pieces > 0);
-    return { updatedBatchBreakdown: newBatchBreakdown, deductedBatches };
-};
-
 
 
 exports.createSale = async (req, res) => {
@@ -61,10 +25,8 @@ exports.createSale = async (req, res) => {
   if (!canAccessShop(req.user, req.body.shop)) {
     return res.status(403).json({ success: false, error: 'Not authorized to sell in this shop' });
   }
-  const session = await mongoose.startSession();
-  session.startTransaction();
-
   try {
+    const savedSale = await stock.runInTransaction(async (session) => {
     const { items = [], paymentMethod, shop, discount = 0, customerName = '', customerContact = '', paymentDetails = '', notes = '', batchTrackingEnabled = false } = req.body;
     const userId = req.user._id; // Get user ID from protect middleware
 
@@ -100,17 +62,9 @@ exports.createSale = async (req, res) => {
       });
     }
 
-    // Inventory Deduction and Activity Logging
+    // Stock deduction (FIFO by batch); fails without writing anything if stock is short.
     for (const item of processedItems) {
-        const shopInventory = await InventoryShop.findOne({ product: item.product, shop: shop }).session(session);
-        if (!shopInventory || shopInventory.totalQuantity < item.quantity) {
-            throw new Error(`Insufficient stock for ${item.productName}.`);
-        }
-        const { updatedBatchBreakdown } = performStockDeduction(shopInventory.batchBreakdown, item.quantity);
-        await InventoryShop.updateOne({ _id: shopInventory._id }, { $inc: { totalQuantity: -item.quantity }, $set: { batchBreakdown: updatedBatchBreakdown } }, { session });
-
-        // --- THIS IS THE FIX ---
-        // Ensure all required fields are present, especially `user`.
+        await stock.removeFromShop(session, { product: item.product, shop, pieces: item.quantity, label: item.productName });
         await InventoryActivity.create([{
             type: 'sale',
             shop: shop,
@@ -118,8 +72,10 @@ exports.createSale = async (req, res) => {
             quantity: item.quantity,
             packs: item.packs,
             pieces: item.pieces,
-            user: userId, // <-- CRITICAL: Add the user ID here
-            notes: `Sale to ${customerName || 'customer'}.`
+            packSize: item.packSize,
+            user: userId,
+            direction: 'out',
+            description: `Sale to ${customerName || 'customer'}.`
         }], { session });
     }
 
@@ -128,26 +84,26 @@ exports.createSale = async (req, res) => {
     const sale = new Sale({
         shop, customerName, items: processedItems, subtotal, totalVAT, tax: totalVAT, discount, total: finalTotal, paymentMethod, paymentDetails, notes, batchTrackingEnabled, createdBy: userId, currency: CURRENCY,
     });
-    const savedSale = await sale.save({ session });
+    const saved = await sale.save({ session });
 
-    if (savedSale.paymentMethod === 'Credit') {
+    if (saved.paymentMethod === 'Credit') {
         const creditRecord = new Credit({
-            sale: savedSale._id, shop: savedSale.shop, customerName: savedSale.customerName, customerContact, totalAmount: savedSale.total, outstandingBalance: savedSale.total, createdBy: userId,
+            sale: saved._id, shop: saved.shop, customerName: saved.customerName, customerContact, totalAmount: saved.total, outstandingBalance: saved.total, createdBy: userId,
         });
         await creditRecord.save({ session });
-        savedSale.credit = creditRecord._id;
-        await savedSale.save({ session });
+        saved.credit = creditRecord._id;
+        await saved.save({ session });
     }
-    
-    await session.commitTransaction();
+    return saved;
+    });
     res.status(201).json({ success: true, data: savedSale });
 
   } catch (error) {
-    await session.abortTransaction();
+    if (error instanceof stock.StockError) {
+      return res.status(error.status).json({ success: false, error: error.message });
+    }
     console.error('Sale creation error:', error);
     res.status(400).json({ success: false, error: error.message });
-  } finally {
-    session.endSession();
   }
 };
 /**

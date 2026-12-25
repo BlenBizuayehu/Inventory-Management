@@ -1,4 +1,6 @@
 const Supplier = require('../models/Supplier');
+const { supplierReferences, refusal } = require('../utils/references');
+require('../models/Invoice');
 
 exports.createSupplier = async (req, res) => {
   try {
@@ -40,11 +42,13 @@ exports.updateSupplier = async (req, res) => {
 // DELETE Supplier
 exports.deleteSupplier = async (req, res) => {
   try {
-    const supplier = await Supplier.findByIdAndDelete(req.params.id);
-
-    if (!supplier) {
+    const existing = await Supplier.findById(req.params.id);
+    if (!existing) {
       return res.status(404).json({ success: false, message: 'Supplier not found' });
     }
+    const usedBy = await supplierReferences(existing);
+    if (usedBy) return refusal(res, 'supplier', usedBy);
+    await existing.deleteOne();
 
     res.status(200).json({ success: true, message: 'Supplier deleted successfully' });
   } catch (error) {

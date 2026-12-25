@@ -73,6 +73,11 @@ if (mongoose.models.InventoryActivity) {
     batch: {
       type: mongoose.Schema.Types.Mixed
     },
+    // The transfer this activity belongs to (removed together with the transfer).
+    transfer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Transfer'
+    },
     direction: {
       type: String,
       enum: ['in', 'out']

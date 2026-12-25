@@ -4,6 +4,7 @@ const asyncHandler = require('../middleware/async');
 const path = require('path');
 const fs = require('fs');
 const mongoose = require('mongoose');
+const { productReferences, refusal } = require('../utils/references');
 
 // @desc    Get all products
 // @route   GET /api/products
@@ -118,6 +119,8 @@ exports.deleteProduct = asyncHandler(async (req, res, next) => {
   if (!product) {
     return next(new ErrorResponse(`Product not found with id of ${req.params.id}`, 404));
   }
+  const usedBy = await productReferences(product._id);
+  if (usedBy) return refusal(res, 'product', usedBy);
 
   if (product.imageUrl) {
     // --- THIS IS THE FIX ---

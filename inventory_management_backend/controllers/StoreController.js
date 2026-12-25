@@ -1,4 +1,5 @@
 const Store = require('../models/Store');
+const { storeReferences, refusal } = require('../utils/references');
 
 // Create a new shop
 exports.createStore = async (req, res) => {
@@ -49,9 +50,11 @@ exports.updateStore = async (req, res) => {
 // Delete shop
 exports.deleteStore = async (req, res) => {
   try {
+    const usedBy = await storeReferences(req.params.id);
+    if (usedBy) return refusal(res, 'store', usedBy);
     const store = await Store.findByIdAndDelete(req.params.id);
-    if (!store) return res.status(404).json({ message: 'Shop not found' });
-    res.json({ message: 'Shop deleted successfully' });
+    if (!store) return res.status(404).json({ message: 'Store not found' });
+    res.json({ message: 'Store deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

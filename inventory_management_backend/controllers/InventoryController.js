@@ -34,7 +34,7 @@ exports.getInventoryStats = asyncHandler(async (req, res) => {
   
   const [totalProducts, lowStockItems, totalStores, totalShops] = await Promise.all([
     Product.countDocuments(),
-    InventoryStore.countDocuments({ totalQuantity: { $lt: 10 } }),
+    InventoryStore.countDocuments({ quantity: { $lt: 10 } }),
     Store.countDocuments(),
     // Shop count based on user access
     hasFullAccess(req.user) 

@@ -3,10 +3,7 @@ const Transfer = require('../models/Transfer');
 const Product = require('../models/Product');
 const Shop = require('../models/Shop');
 const Store = require('../models/Store');
-const InventoryStore = require('../models/InventoryStore');
-const InventoryShop = require('../models/InventoryShop');
 const InventoryActivity = require('../models/InventoryActivity');
-const Batch = require('../models/Batch'); // Ensure this model exists
 const { accessibleShopIds, canAccessShop } = require('../utils/access');
 
 // Users without full access only see transfers into their assigned shops.
@@ -16,250 +13,159 @@ const transferScope = (user) => {
 };
 const canSeeTransfer = (user, transfer) => accessibleShopIds(user) === null || canAccessShop(user, transfer.toLocation);
 
-// @desc    Create new transfer
-// @route   POST /api/transfers
-// @access  Private
+const stock = require('../Services/stockService');
 
-const performStockDeduction = (batchBreakdown, totalPiecesToDeduct) => {
-    let newBatchBreakdown = JSON.parse(JSON.stringify(batchBreakdown));
-    let piecesLeftToDeduct = totalPiecesToDeduct;
-    const deductedBatches = [];
-
-    for (const batch of newBatchBreakdown) {
-        if (piecesLeftToDeduct <= 0) break;
-
-        const totalPiecesInBatch = (batch.packs * batch.packSize) + batch.pieces;
-        const piecesToDeductFromThisBatch = Math.min(piecesLeftToDeduct, totalPiecesInBatch);
-
-        if (piecesToDeductFromThisBatch > 0) {
-            deductedBatches.push({
-                packSize: batch.packSize,
-                packs: Math.floor(piecesToDeductFromThisBatch / batch.packSize),
-                pieces: piecesToDeductFromThisBatch % batch.packSize,
-            });
-
-            const remainingPiecesInBatch = totalPiecesInBatch - piecesToDeductFromThisBatch;
-            batch.packs = Math.floor(remainingPiecesInBatch / batch.packSize);
-            batch.pieces = remainingPiecesInBatch % batch.packSize;
-            
-            piecesLeftToDeduct -= piecesToDeductFromThisBatch;
-        }
+const sendError = (res, err, fallback) => {
+    if (err instanceof stock.StockError) {
+        return res.status(err.status).json({ success: false, error: err.message, message: err.message });
     }
-
-    if (piecesLeftToDeduct > 0) {
-        throw new Error('Deduction logic failed to find enough pieces, despite initial validation.');
-    }
-
-    newBatchBreakdown = newBatchBreakdown.filter(b => b.packs > 0 || b.pieces > 0);
-    
-    return { updatedBatchBreakdown: newBatchBreakdown, deductedBatches };
+    console.error(`${fallback}:`, err);
+    return res.status(500).json({ success: false, error: fallback });
 };
 
-exports.createTransfer = async (req, res, next) => {
-    const session = await mongoose.startSession();
-    session.startTransaction();
-    try {
-        const { products, fromLocation, toLocation, transferDate, notes } = req.body;
-        if (!products?.length) throw new Error('Products array is required.');
-        
-        const fromStore = await Store.findById(fromLocation).select('name').lean();
-        const toShop = await Shop.findById(toLocation).select('name').lean();
-        if (!fromStore || !toShop) throw new Error('Invalid source or destination location.');
+// Validates the locations and lines of a transfer request. Returns normalized lines.
+const readTransferRequest = async (session, body) => {
+    const { products, fromLocation, toLocation } = body || {};
+    if (!Array.isArray(products) || products.length === 0) throw new stock.StockError('Products array is required.');
+    if (!mongoose.Types.ObjectId.isValid(fromLocation) || !mongoose.Types.ObjectId.isValid(toLocation)) {
+        throw new stock.StockError('Invalid source or destination location.');
+    }
+    const fromStore = await Store.findById(fromLocation).select('name').session(session).lean();
+    const toShop = await Shop.findById(toLocation).select('name').session(session).lean();
+    if (!fromStore || !toShop) throw new stock.StockError('Invalid source or destination location.');
 
-        const transferNote = notes || `Transfer from ${fromStore.name} to ${toShop.name}`;
-        const createdTransfer = new Transfer({ 
-            ...req.body, 
-            transferredBy: req.user.id, 
-            status: 'completed', 
-            notes: transferNote
+    const lines = [];
+    for (const item of products) {
+        if (!mongoose.Types.ObjectId.isValid(item.product)) throw new stock.StockError('Invalid product.');
+        const product = await Product.findById(item.product).select('name piecesPerPack').session(session).lean();
+        if (!product) throw new stock.StockError('Product not found.');
+        const packSize = product.piecesPerPack || 1;
+        const pieces = stock.parseQuantity(item, packSize, product.name);
+        if (pieces === 0) continue;
+        lines.push({ product, packSize, pieces, packs: Number(item.packs || 0), loose: Number(item.pieces || 0) });
+    }
+    if (lines.length === 0) throw new stock.StockError('Enter a quantity for at least one product.');
+    return { fromStore, toShop, lines };
+};
+
+// Moves the lines from the store to the shop and records activities. Returns transfer products.
+const applyTransfer = async (session, { transferId, fromStore, toShop, lines, userId, date }) => {
+    const transferProducts = [];
+    for (const line of lines) {
+        const productId = line.product._id;
+        const allocations = await stock.removeFromStore(session, {
+            product: productId, store: fromStore._id, pieces: line.pieces, label: line.product.name,
         });
+        await stock.addToShop(session, { product: productId, shop: toShop._id, allocations, sourceTransfer: transferId });
+        transferProducts.push({
+            product: productId, productName: line.product.name, packs: line.packs, pieces: line.loose,
+            piecesPerPack: line.packSize, allocations,
+        });
+        const common = {
+            product: productId, packs: line.packs, pieces: line.loose, packSize: line.packSize,
+            quantity: line.pieces, user: userId, transfer: transferId,
+        };
+        await InventoryActivity.create([{
+            ...common, type: 'transfer', store: fromStore._id, direction: 'out',
+            description: `Transferred ${line.pieces} pieces to ${toShop.name}`,
+            destination: toShop._id, destinationModel: 'Shop', createdAt: date,
+        }, {
+            ...common, type: 'receipt', shop: toShop._id, direction: 'in',
+            description: `Received ${line.pieces} pieces from ${fromStore.name}`,
+            source: fromStore._id, sourceModel: 'Store', createdAt: date,
+        }], { session, ordered: true });
+    }
+    return transferProducts;
+};
 
-        for (const item of products) {
-            const product = await Product.findById(item.product).select('name piecesPerPack').session(session);
-            if (!product) throw new Error(`Product with ID ${item.product} not found.`);
-            
-            const packSize = product.piecesPerPack || 1;
-            const totalPiecesToTransfer = (item.packs || 0) * packSize + (item.pieces || 0);
-            if (totalPiecesToTransfer <= 0) continue;
+// Puts a transfer's stock back: out of the shop (exact batches) and into the store.
+const reverseTransfer = async (session, transfer) => {
+    const legacy = transfer.products.some((p) => !p.allocations || p.allocations.length === 0);
+    if (legacy) {
+        throw new stock.StockError('This transfer was recorded before batch tracking and cannot be reversed automatically. Adjust stock with a new transfer instead.', 409);
+    }
+    for (const item of transfer.products) {
+        const allocations = item.allocations.map((a) => ({ batchNumber: a.batchNumber, packSize: a.packSize, pieces: a.pieces }));
+        await stock.removeExactFromShop(session, {
+            product: item.product, shop: transfer.toLocation, allocations, sourceTransfer: transfer._id, label: item.productName || 'product',
+        });
+        await stock.addToStore(session, { product: item.product, store: transfer.fromLocation, allocations });
+    }
+    await InventoryActivity.deleteMany({ transfer: transfer._id }, { session });
+};
 
-            const storeInventory = await InventoryStore.findOne({ product: item.product, store: fromLocation }).session(session);
-            if (!storeInventory || storeInventory.totalQuantity < totalPiecesToTransfer) {
-                throw new Error(`Insufficient stock for ${product.name}.`);
-            }
-
-            const { updatedBatchBreakdown, deductedBatches } = performStockDeduction(
-                storeInventory.batchBreakdown, 
-                totalPiecesToTransfer
-            );
-
-            await InventoryStore.updateOne(
-                { _id: storeInventory._id }, 
-                { 
-                    $inc: { totalQuantity: -totalPiecesToTransfer }, 
-                    $set: { batchBreakdown: updatedBatchBreakdown } 
-                }, 
-                { session }
-            );
-
-            await InventoryShop.updateOne(
-                { product: item.product, shop: toLocation }, 
-                { 
-                    $inc: { totalQuantity: totalPiecesToTransfer }, 
-                    $push: { batchBreakdown: { $each: deductedBatches } } 
-                }, 
-                { upsert: true, session }
-            );
-
-            // Activity logs - CORRECTED to match your schema
-            const activityDate = transferDate || new Date();
-
-            // Outbound transfer activity (from store)
-            await InventoryActivity.create([{
-                type: 'transfer',
-                store: fromLocation, // Required for 'transfer' type
-                product: item.product,
-                packs: item.packs || 0, 
-                pieces: item.pieces || 0, 
-                packSize: packSize, // Added packSize
-                quantity: totalPiecesToTransfer, // Positive quantity
-                user: req.user.id,
-                direction: 'out', // Indicates stock going out
-                description: `Transferred ${totalPiecesToTransfer} pieces to ${toShop.name}`,
-                date: activityDate,
-                destination: toLocation,
-                destinationModel: 'Shop'
-            }], { session });
-
-            // Inbound receipt activity (to shop)
-            await InventoryActivity.create([{
-                type: 'receipt',
-                shop: toLocation, // Required for 'receipt' type
-                product: item.product,
-                packs: item.packs || 0, 
-                pieces: item.pieces || 0, 
-                packSize: packSize, // Added packSize
-                quantity: totalPiecesToTransfer, // Positive quantity
-                user: req.user.id,
-                direction: 'in', // Indicates stock coming in
-                description: `Received ${totalPiecesToTransfer} pieces from ${fromStore.name}`,
-                date: activityDate,
-                source: fromLocation,
-                sourceModel: 'Store'
-            }], { session });
-        }
-        
-        await createdTransfer.save({ session });
-        await session.commitTransaction();
-        res.status(201).json({ success: true, data: createdTransfer });
+// @desc    Create new transfer (moves stock from a store to a shop)
+// @route   POST /api/transfers
+// @access  Private/Admin
+exports.createTransfer = async (req, res) => {
+    try {
+        const transfer = await stock.runInTransaction(async (session) => {
+            const { fromStore, toShop, lines } = await readTransferRequest(session, req.body);
+            const transferId = new mongoose.Types.ObjectId();
+            const date = req.body.transferDate ? new Date(req.body.transferDate) : new Date();
+            const products = await applyTransfer(session, { transferId, fromStore, toShop, lines, userId: req.user._id, date });
+            const doc = new Transfer({
+                _id: transferId,
+                fromLocation: String(fromStore._id),
+                toLocation: String(toShop._id),
+                transferDate: date,
+                transferredBy: req.user._id,
+                notes: req.body.notes || `Transfer from ${fromStore.name} to ${toShop.name}`,
+                products,
+            });
+            await doc.save({ session });
+            return doc;
+        });
+        res.status(201).json({ success: true, data: transfer });
     } catch (err) {
-        await session.abortTransaction();
-        res.status(500).json({ success: false, error: 'Transfer failed', message: err.message });
-    } finally {
-        session.endSession();
+        sendError(res, err, 'Transfer failed');
     }
 };
 
-
-// @desc    Update transfer
+// @desc    Update transfer: reverse the original movement, then apply the edited one
 // @route   PUT /api/transfers/:id
 // @access  Private/Admin
-exports.updateTransfer = async (req, res, next) => {
-    const session = await mongoose.startSession();
-    session.startTransaction();
+exports.updateTransfer = async (req, res) => {
     try {
-        const transferId = req.params.id;
-        const { products: newProducts, fromLocation, toLocation, transferDate, notes } = req.body;
+        const updated = await stock.runInTransaction(async (session) => {
+            const transfer = await Transfer.findById(req.params.id).session(session);
+            if (!transfer) throw new stock.StockError('Transfer not found', 404);
+            const previousState = transfer.toObject();
 
-        const oldTransfer = await Transfer.findById(transferId).populate('products.product', 'name sku packSize').session(session);
-        if (!oldTransfer) throw new Error('Original transfer not found');
-        
-        const previousState = oldTransfer.toObject();
+            await reverseTransfer(session, transfer);
+            const { fromStore, toShop, lines } = await readTransferRequest(session, req.body);
+            const date = req.body.transferDate ? new Date(req.body.transferDate) : transfer.transferDate;
+            const products = await applyTransfer(session, { transferId: transfer._id, fromStore, toShop, lines, userId: req.user._id, date });
 
-        // 1. Revert the old transfer completely
-        for (const item of oldTransfer.products) {
-            const packSize = item.product.packSize || 1;
-            const totalPieces = (item.packs * packSize) + (item.pieces || 0);
-            
-            const batchToRestore = { batchNumber: item.batchNumber || `REVERTED-${oldTransfer._id.toString().slice(-4)}`, packs: item.packs, pieces: item.pieces, packSize: packSize };
-            
-            await InventoryShop.updateOne({ shop: oldTransfer.toLocation, product: item.product._id }, { $inc: { totalQuantity: -totalPieces }, $pull: { batchBreakdown: { sourceTransfer: oldTransfer._id } } }, { session });
-            await InventoryStore.updateOne({ store: oldTransfer.fromLocation, product: item.product._id }, { $inc: { totalQuantity: totalPieces }, $push: { batchBreakdown: batchToRestore } }, { session });
-        }
-
-        // 2. Apply the new transfer as if it were a new one from the now-restored inventory
-        for (const item of newProducts) {
-            const product = await Product.findById(item.product).select('name piecesPerPack').session(session);
-            const packSize = product.piecesPerPack || 1;
-            const totalPiecesToTransfer = (item.packs || 0) * packSize + (item.pieces || 0);
-            if (totalPiecesToTransfer <= 0) continue;
-
-            const storeInventory = await InventoryStore.findOne({ product: item.product, store: fromLocation }).session(session);
-            if (!storeInventory || storeInventory.totalQuantity < totalPiecesToTransfer) throw new Error(`Insufficient stock for ${product.name} after edit.`);
-
-            const { updatedBatchBreakdown, deductedBatches } = performStockDeduction(storeInventory.batchBreakdown, totalPiecesToTransfer);
-            const shopBatchUpdates = deductedBatches.map(b => ({ ...b, sourceTransfer: oldTransfer._id }));
-
-            await InventoryStore.updateOne({ _id: storeInventory._id }, { $inc: { totalQuantity: -totalPiecesToTransfer }, $set: { batchBreakdown: updatedBatchBreakdown, lastUpdated: new Date() } }, { session });
-            await InventoryShop.updateOne({ product: item.product, shop: toLocation }, { $inc: { totalQuantity: totalPiecesToTransfer }, $set: { lastUpdated: new Date() }, $push: { batchBreakdown: { $each: shopBatchUpdates } }, $setOnInsert: { product: item.product, shop: toLocation } }, { upsert: true, session });
-        }
-        
-        // 3. Update the transfer document itself
-        await InventoryActivity.deleteMany({ transfer: oldTransfer._id }, { session }); // Clean up old activities
-        
-        const transferToUpdate = await Transfer.findById(transferId).session(session);
-        transferToUpdate.products = newProducts;
-        transferToUpdate.fromLocation = fromLocation;
-        transferToUpdate.toLocation = toLocation;
-        transferToUpdate.transferDate = transferDate;
-        transferToUpdate.notes = notes; 
-        transferToUpdate.status = 'completed-edited';
-        transferToUpdate.editHistory.push({ editedBy: req.user.id, editedAt: new Date(), previousState });
-        
-        const updatedTransfer = await transferToUpdate.save({ session });
-        
-        await session.commitTransaction();
-        res.status(200).json({ success: true, data: updatedTransfer });
+            transfer.products = products;
+            transfer.fromLocation = String(fromStore._id);
+            transfer.toLocation = String(toShop._id);
+            transfer.transferDate = date;
+            if (req.body.notes !== undefined) transfer.notes = req.body.notes;
+            transfer.editHistory.push({ editedBy: req.user._id, editedAt: new Date(), previousState });
+            await transfer.save({ session });
+            return transfer;
+        });
+        res.status(200).json({ success: true, data: updated });
     } catch (err) {
-        await session.abortTransaction();
-        console.error("Update Transfer failed:", err);
-        res.status(500).json({ success: false, error: 'Update failed', message: err.message });
-    } finally {
-        session.endSession();
+        sendError(res, err, 'Update failed');
     }
 };
 
-
-
-// @desc    Delete transfer
+// @desc    Delete transfer and return its stock to the store
 // @route   DELETE /api/transfers/:id
 // @access  Private/Admin
-exports.deleteTransfer = async (req, res, next) => {
-    const session = await mongoose.startSession();
-    session.startTransaction();
+exports.deleteTransfer = async (req, res) => {
     try {
-        const transfer = await Transfer.findById(req.params.id).session(session);
-        if (!transfer) throw new Error('Transfer not found');
-
-        for (const item of transfer.products) {
-            const product = await Product.findById(item.product).select('piecesPerPack').session(session);
-            if (!product) continue;
-            const totalPieces = (item.packs * product.piecesPerPack) + (item.pieces || 0);
-
-            await InventoryShop.updateOne({ shop: transfer.toLocation, product: item.product }, { $inc: { totalQuantity: -totalPieces }, $pull: { batchBreakdown: { sourceTransfer: transfer._id } } }, { session });
-            await InventoryStore.updateOne({ store: transfer.fromLocation, product: item.product }, { $inc: { totalQuantity: totalPieces } }, { session });
-        }
-
-        await InventoryActivity.deleteMany({ transfer: transfer._id }, { session });
-        await Transfer.findByIdAndDelete(req.params.id, { session });
-        
-        await session.commitTransaction();
+        await stock.runInTransaction(async (session) => {
+            const transfer = await Transfer.findById(req.params.id).session(session);
+            if (!transfer) throw new stock.StockError('Transfer not found', 404);
+            await reverseTransfer(session, transfer);
+            await Transfer.deleteOne({ _id: transfer._id }, { session });
+        });
         res.status(200).json({ success: true, data: { id: req.params.id } });
     } catch (err) {
-        await session.abortTransaction();
-        console.error("Delete Transfer failed:", err);
-        res.status(500).json({ success: false, error: 'Delete failed', message: err.message });
-    } finally {
-        session.endSession();
+        sendError(res, err, 'Delete failed');
     }
 };
 

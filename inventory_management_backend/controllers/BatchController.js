@@ -7,6 +7,8 @@ const Invoice = require('../models/Invoice');
 const Placement=require('../models/Placement.js');
 const InventoryActivity=require('../models/InventoryActivity.js');
 const asyncHandler = require('../middleware/async');
+const Store = require('../models/Store');
+const stock = require('../Services/stockService');
 
 // Fetch batches for product (internal use)
 exports.fetchBatchesForProduct = async (productId, location) => {
@@ -95,100 +97,89 @@ exports.getBatchLocations = async (req, res) => {
 
 // controllers/BatchController.js
 
+// Pieces bought on an invoice line (quantityBought is in packs or pieces per unitMode).
+const itemTotalPieces = (item) => (item.unitMode === 'pack'
+  ? item.quantityBought * (item.piecesPerPack || 1)
+  : item.quantityBought);
+
+// Places received invoice stock into stores. Each line is checked against what is still
+// unplaced on its invoice item; all lines succeed or none do.
 exports.createBatchPlacements = asyncHandler(async (req, res) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  const { invoiceId, placements } = req.body || {};
+  if (!invoiceId || !mongoose.Types.ObjectId.isValid(invoiceId)) {
+    return res.status(400).json({ success: false, error: 'A valid invoice ID is required.' });
+  }
+  if (!Array.isArray(placements) || placements.length === 0) {
+    return res.status(400).json({ success: false, error: 'Placements array is required.' });
+  }
 
   try {
-    const { invoiceId, placements } = req.body;
+    const results = await stock.runInTransaction(async (session) => {
+      const invoice = await Invoice.findById(invoiceId).session(session);
+      if (!invoice) throw new stock.StockError('Invoice not found.', 404);
 
-    // --- Robust Validation ---
-    if (!invoiceId) throw new Error('Invoice ID is required.');
-    if (!placements || !Array.isArray(placements)) throw new Error('Placements array is required.');
+      const created = [];
+      const placedNow = {}; // invoiceItem id -> pieces placed in this request
+      for (const p of placements) {
+        if (!mongoose.Types.ObjectId.isValid(p.invoiceItem) || !mongoose.Types.ObjectId.isValid(p.store)) {
+          throw new stock.StockError('Each placement needs a valid invoice item and store.');
+        }
+        const item = await invoiceItem.findOne({ _id: p.invoiceItem, invoice: invoice._id }).session(session);
+        if (!item) throw new stock.StockError('Invoice item not found on this invoice.');
+        if (p.product && String(p.product) !== String(item.product)) {
+          throw new stock.StockError('Placement product does not match the invoice item.');
+        }
+        const packSize = item.piecesPerPack || 1;
+        if (p.packSize !== undefined && Number(p.packSize) !== packSize) {
+          throw new stock.StockError(`Pack size must match the invoice item (${packSize}).`);
+        }
+        const pieces = stock.parseQuantity(p, packSize, 'placement');
+        if (pieces === 0) continue; // nothing entered for this line
+        const store = await Store.findById(p.store).session(session);
+        if (!store) throw new stock.StockError('Store not found.');
+        const batchNumber = String(p.batchNumber || item.batchNumber || '').trim();
+        if (!batchNumber) throw new stock.StockError('Batch number is required.');
 
-    const invoice = await Invoice.findById(invoiceId).session(session);
-    if (!invoice) throw new Error(`Invoice with ID ${invoiceId} not found.`);
+        // Remaining = bought - already placed (from placement records, not the stored counter,
+        // which older invoices kept in mixed units).
+        const placedBefore = await Placement.find({ invoiceItem: item._id }).session(session).lean();
+        const alreadyPlaced = placedBefore.reduce((sum, x) => sum + stock.piecesOf(x), 0) + (placedNow[item._id] || 0);
+        const remaining = itemTotalPieces(item) - alreadyPlaced;
+        if (pieces > remaining) {
+          throw new stock.StockError(`Cannot place ${pieces} pieces: only ${Math.max(0, remaining)} remain unplaced on this invoice item.`, 409);
+        }
+        placedNow[item._id] = (placedNow[item._id] || 0) + pieces;
+        // Writing the item also makes concurrent placements of it conflict (one retries).
+        item.quantityRemaining = remaining - pieces;
+        await item.save({ session });
 
-    // Filter out any placements where the user did not enter a quantity
-    const validPlacements = placements.filter(p => {
-        const totalPieces = (p.packs || 0) * (p.packSize || 1) + (p.pieces || 0);
-        return totalPieces > 0;
-    });
-
-    if (validPlacements.length === 0) {
-        throw new Error('No valid quantities were submitted for placement.');
-    }
-
-    const results = [];
-
-    // Loop through only the valid placements
-    for (const placement of validPlacements) {
-        const totalPieces = (placement.packs * placement.packSize) + placement.pieces;
-        
-        // --- THIS IS THE FIX ---
-        // We construct the full object here to pass to Placement.create,
-        // ensuring all required fields are present.
-        const placementData = {
-            invoice: invoiceId,
-            invoiceItem: placement.invoiceItem,
-            product: placement.product,
-            store: placement.store,
-            batchNumber: placement.batchNumber,
-            packs: placement.packs,
-            pieces: placement.pieces,
-            packSize: placement.packSize,
-            quantity: totalPieces
-        };
-        
-        // 1. Create the placement record
-        const [newPlacement] = await Placement.create([placementData], { session });
-        results.push(newPlacement);
-
-        // 2. Update the inventory store
-        await InventoryStore.findOneAndUpdate(
-          { product: placement.product, store: placement.store },
-          {
-            $push: {
-              batchBreakdown: {
-                batchNumber: placement.batchNumber,
-                packs: placement.packs,
-                pieces: placement.pieces,
-                packSize: placement.packSize
-              }
-            },
-            $inc: { totalQuantity: totalPieces },
-            $set: { lastUpdated: new Date() }
-          },
-          { upsert: true, new: true, session }
-        );
-
-        // 3. Record the inventory activity
-        await InventoryActivity.create([{
-          store: placement.store,
-          type: 'placement',
-          quantity: totalPieces,
-          packs: placement.packs,
-          pieces: placement.pieces,
-          product: placement.product,
-          user: req.user._id,
-          notes: `Stock placed from invoice #${invoice.invoiceNumber}`,
-          batchNumber: placement.batchNumber
+        const { packs, pieces: loose } = stock.split(pieces, packSize);
+        const [placement] = await Placement.create([{
+          invoice: invoice._id, invoiceItem: item._id, product: item.product, store: store._id,
+          batchNumber, packs, pieces: loose, packSize,
         }], { session });
-    }
+        created.push(placement);
 
-    await session.commitTransaction();
-    res.status(201).json({ success: true, data: results });
-
-  } catch (error) {
-    await session.abortTransaction();
-    console.error('Batch placement error:', error);
-    // Send a more specific error message back to the frontend
-    res.status(400).json({ 
-      success: false,
-      error: error.message
+        await stock.addToStore(session, {
+          product: item.product, store: store._id,
+          allocations: [{ batchNumber, packSize, pieces }],
+        });
+        await InventoryActivity.create([{
+          store: store._id, type: 'placement', quantity: pieces, packs, pieces: loose, packSize,
+          product: item.product, user: req.user._id, batch: batchNumber, direction: 'in',
+          description: `Stock placed from invoice #${invoice.invoiceNumber}`,
+        }], { session });
+      }
+      if (created.length === 0) throw new stock.StockError('No valid quantities were submitted for placement.');
+      return created;
     });
-  } finally {
-    session.endSession();
+    res.status(201).json({ success: true, data: results });
+  } catch (error) {
+    if (error instanceof stock.StockError) {
+      return res.status(error.status).json({ success: false, error: error.message, message: error.message });
+    }
+    console.error('Batch placement error:', error);
+    res.status(500).json({ success: false, error: 'Placement failed' });
   }
 });
 // In your backend controller (e.g., batchesController.js)

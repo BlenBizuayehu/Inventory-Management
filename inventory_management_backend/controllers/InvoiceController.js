@@ -6,6 +6,8 @@ const InvoiceItem = require('../models/InvoiceItem');
 const Supplier=require("../models/Supplier");
 const Batch=require("../models/Batch");
 const SystemSettings=require("../models/SystemSettings");
+const Placement = require("../models/Placement");
+const ProductPrice = require("../models/ProductPrice");
 const { isValidObjectId } = require('mongoose');
 const mongoose= require('mongoose');
 const { Types: { ObjectId } } = mongoose;
@@ -174,122 +176,139 @@ exports.getAllInvoices = async (req, res) => {
 };
 
 
-// Delete invoice
+const itemPieces = (unitMode, quantity, piecesPerPack) => (unitMode === 'pack' ? quantity * (piecesPerPack || 1) : quantity);
+const placedPiecesByItem = async (invoiceId, session) => {
+  const placements = await Placement.find({ invoice: invoiceId }).session(session).lean();
+  const byItem = {};
+  for (const p of placements) {
+    byItem[p.invoiceItem] = (byItem[p.invoiceItem] || 0) + (p.packs || 0) * (p.packSize || 1) + (p.pieces || 0);
+  }
+  return byItem;
+};
+const fail = (message, status = 400) => Object.assign(new Error(message), { status, expose: true });
+
+// Delete invoice. Refused once any of its stock has been placed or priced, because the
+// placed stock, its batches and price history would be left without a source.
 exports.deleteInvoice = async (req, res) => {
   try {
-    const deleted = await Invoice.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ message: 'Invoice not found' });
-    res.status(200).json({ message: 'Invoice deleted successfully' });
+    await mongoose.connection.transaction(async (session) => {
+      const invoice = await Invoice.findById(req.params.id).session(session);
+      if (!invoice) throw fail('Invoice not found', 404);
+      if (await Placement.exists({ invoice: invoice._id }).session(session)) {
+        throw fail('This invoice has stock placed in stores and cannot be deleted.', 409);
+      }
+      const items = await InvoiceItem.find({ invoice: invoice._id }).select('_id').session(session).lean();
+      const itemIds = items.map((i) => i._id);
+      const batchIds = (await Batch.find({ invoiceItem: { $in: itemIds } }).select('_id').session(session).lean()).map((b) => b._id);
+      if (await ProductPrice.exists({ $or: [{ invoiceItem: { $in: itemIds } }, { batch: { $in: [...itemIds, ...batchIds] } }] }).session(session)) {
+        throw fail('This invoice has price records and cannot be deleted.', 409);
+      }
+      await Batch.deleteMany({ _id: { $in: batchIds } }, { session });
+      await InvoiceItem.deleteMany({ invoice: invoice._id }, { session });
+      await Invoice.deleteOne({ _id: invoice._id }, { session });
+    });
+    res.status(200).json({ success: true, message: 'Invoice deleted successfully' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    if (err.expose) return res.status(err.status).json({ success: false, message: err.message, error: err.message });
+    console.error('Delete invoice error:', err);
+    res.status(500).json({ success: false, message: 'Failed to delete invoice' });
   }
 };
 
-// Update invoice
-// In your Node.js controller
-
+// Update invoice. Lines that already have stock placed keep their unit and pack size, cannot be
+// removed and cannot drop below what was placed; the unplaced remainder is recalculated rather
+// than reset.
 exports.updateInvoice = async (req, res) => {
+  const { supplier, invoiceNumber, invoiceDate, items } = req.body || {};
+  if (!supplier || !invoiceNumber || !invoiceDate || !Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ success: false, message: 'Missing required fields' });
+  }
+  for (const item of items) {
+    const qty = Number(item.quantityBought);
+    const price = Number(item.buyPrice);
+    if (!item.product || !isValidObjectId(item.product) || !Number.isInteger(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) {
+      return res.status(400).json({ success: false, message: 'All items must have a product, a buy price of zero or more and a whole quantity above zero' });
+    }
+  }
+  if (new Set(items.map((i) => String(i.product))).size !== items.length) {
+    return res.status(400).json({ success: false, message: 'Each product may appear only once per invoice' });
+  }
+
   try {
-    const { supplier, invoiceNumber, invoiceDate, items } = req.body;
-
-    // Validate required fields
-    if (!supplier || !invoiceNumber || !invoiceDate || !items || !Array.isArray(items)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Missing required fields' 
-      });
-    }
-
-    // Validate items
-    for (const item of items) {
-      if (!item.product || item.buyPrice === undefined || !item.quantityBought) {
-        return res.status(400).json({
-          success: false,
-          message: 'All items must have product, buyPrice, and quantityBought'
-        });
+    const updated = await mongoose.connection.transaction(async (session) => {
+      const invoice = await Invoice.findById(req.params.id).session(session);
+      if (!invoice) throw fail('Invoice not found', 404);
+      const supplierDoc = await Supplier.findById(supplier).session(session);
+      if (!supplierDoc) throw fail('Supplier not found');
+      if (await Invoice.exists({ invoiceNumber, _id: { $ne: invoice._id } }).session(session)) {
+        throw fail('Invoice number already exists');
       }
-    }
 
-    // Get supplier details
-    const supplierDoc = await Supplier.findById(supplier);
-    if (!supplierDoc) {
-      return res.status(400).json({
-        success: false,
-        message: 'Supplier not found'
-      });
-    }
+      const existing = await InvoiceItem.find({ invoice: invoice._id }).session(session);
+      const placed = await placedPiecesByItem(invoice._id, session);
+      const wanted = new Map(items.map((i) => [String(i.product), i]));
 
-    // First update the invoice document
-    const updatedInvoice = await Invoice.findByIdAndUpdate(
-      req.params.id,
-      {
-        supplier: supplier,
-        supplierName: supplierDoc.name,
-        invoiceNumber,
-        invoiceDate: new Date(invoiceDate),
-      },
-      { 
-        new: true,
-        runValidators: true 
+      for (const old of existing) {
+        if (!wanted.has(String(old.product)) && placed[old._id]) {
+          throw fail('A line with stock already placed cannot be removed from the invoice.', 409);
+        }
       }
-    );
+      for (const old of existing) {
+        if (wanted.has(String(old.product))) continue;
+        await Batch.deleteMany({ invoiceItem: old._id }, { session });
+        await InvoiceItem.deleteOne({ _id: old._id }, { session });
+      }
 
-    if (!updatedInvoice) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'Invoice not found' 
-      });
-    }
+      for (const item of items) {
+        const old = existing.find((e) => String(e.product) === String(item.product));
+        const quantityBought = Number(item.quantityBought);
+        const unitMode = item.unitMode || old?.unitMode || 'piece';
+        const piecesPerPack = Number(item.piecesPerPack || old?.piecesPerPack || 1);
+        const total = itemPieces(unitMode, quantityBought, piecesPerPack);
+        if (old) {
+          const placedPieces = placed[old._id] || 0;
+          if (placedPieces > 0 && (unitMode !== old.unitMode || piecesPerPack !== (old.piecesPerPack || 1))) {
+            throw fail('The unit or pack size of a line with stock already placed cannot be changed.', 409);
+          }
+          if (total < placedPieces) {
+            throw fail(`Quantity cannot be lower than the ${placedPieces} pieces already placed.`, 409);
+          }
+          old.buyPrice = Number(item.buyPrice);
+          old.quantityBought = quantityBought;
+          old.unitMode = unitMode;
+          old.piecesPerPack = piecesPerPack;
+          old.quantityRemaining = total - placedPieces;
+          await old.save({ session });
+        } else {
+          const [created] = await InvoiceItem.create([{
+            invoice: invoice._id, product: item.product, buyPrice: Number(item.buyPrice), quantityBought,
+            unitMode, piecesPerPack, quantityRemaining: total, batchNumber: `${invoiceNumber}-${item.product}`,
+          }], { session });
+          await Batch.create([{
+            invoiceItem: created._id, product: item.product, batchNumber: created.batchNumber,
+            packSize: piecesPerPack, purchasePrice: Number(item.buyPrice),
+          }], { session });
+        }
+      }
 
-    // Then update the invoice items
-    await Promise.all(items.map(async (item) => {
-      await InvoiceItem.findOneAndUpdate(
-        { 
-          invoice: updatedInvoice._id,
-          product: item.product 
-        },
-        {
-          buyPrice: item.buyPrice,
-          quantityBought: item.quantityBought,
-          quantityRemaining: item.quantityBought // Reset remaining quantity
-        },
-        { upsert: true, new: true }
-      );
-    }));
-
-    // Remove any items not in the updated list
-    await InvoiceItem.deleteMany({
-      invoice: updatedInvoice._id,
-      product: { $nin: items.map(i => i.product) }
+      const settings = await SystemSettings.getSettings();
+      const all = await InvoiceItem.find({ invoice: invoice._id }).session(session);
+      const subtotal = all.reduce((sum, i) => sum + i.buyPrice * i.quantityBought, 0);
+      invoice.supplier = supplierDoc._id;
+      invoice.supplierName = supplierDoc.name;
+      invoice.invoiceNumber = invoiceNumber;
+      invoice.invoiceDate = new Date(invoiceDate);
+      invoice.subtotal = subtotal;
+      invoice.vatAmount = subtotal * settings.vatRate;
+      invoice.total = subtotal + invoice.vatAmount;
+      await invoice.save({ session });
+      return invoice;
     });
-
-    // Recalculate totals
-    const invoiceItems = await InvoiceItem.find({ invoice: updatedInvoice._id });
-    const subtotal = invoiceItems.reduce(
-      (sum, item) => sum + (item.buyPrice * item.quantityBought),
-      0
-    );
-    const vatAmount = subtotal * 0.15; // Assuming 15% VAT
-    const total = subtotal + vatAmount;
-
-    // Update totals
-    updatedInvoice.subtotal = subtotal;
-    updatedInvoice.vatAmount = vatAmount;
-    updatedInvoice.total = total;
-    await updatedInvoice.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Invoice updated successfully',
-      data: updatedInvoice
-    });
-
+    res.status(200).json({ success: true, message: 'Invoice updated successfully', data: updated });
   } catch (error) {
+    if (error.expose) return res.status(error.status).json({ success: false, message: error.message });
     console.error('Update error:', error);
-    res.status(400).json({
-      success: false,
-      message: error.message
-    });
+    res.status(400).json({ success: false, message: error.message });
   }
 };
 

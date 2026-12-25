@@ -1,5 +1,6 @@
 const Shop = require('../models/Shop');
 const { accessibleShopIds, canAccessShop } = require('../utils/access');
+const { shopReferences, refusal } = require('../utils/references');
 
 // Create a new shop
 exports.createShop = async (req, res) => {
@@ -55,6 +56,8 @@ exports.updateShop = async (req, res) => {
 // Delete shop
 exports.deleteShop = async (req, res) => {
   try {
+    const usedBy = await shopReferences(req.params.id);
+    if (usedBy) return refusal(res, 'shop', usedBy);
     const shop = await Shop.findByIdAndDelete(req.params.id);
     if (!shop) return res.status(404).json({ message: 'Shop not found' });
     res.json({ message: 'Shop deleted successfully' });
