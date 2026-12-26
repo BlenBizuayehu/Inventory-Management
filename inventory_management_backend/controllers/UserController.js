@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { isDemoMode } = require('../config/demo');
 const dotenv = require('dotenv');
 dotenv.config();
 
@@ -97,9 +98,14 @@ exports.uploadProfileImage = (req, res) => res.status(503).json({
 
 exports.loginUser = async (req, res) => {
   try {
+    // The live demo has no password sign-in: visitors enter through POST /api/demo/session.
+    if (isDemoMode()) {
+      return res.status(403).json({ success: false, error: 'Password sign-in is disabled on the live demo. Use "Enter the live demo" instead.' });
+    }
     const { username, password } = req.body;
     const user = await User.findOne({ username });
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    // Demo accounts never sign in to a normal deployment.
+    if (!user || user.isDemo || !(await bcrypt.compare(password, user.passwordHash))) {
       return res.status(401).json({ success: false, error: 'Invalid credentials' });
     }
     user.lastLogin = new Date();

@@ -12,6 +12,7 @@
     "seed:check": "node scripts/seed-demo.js",
     "seed": "node scripts/seed-demo.js --apply",
     "seed:remove": "node scripts/seed-demo.js --remove",
+    "demo:reset": "node scripts/demo-reset.js",
     "db:indexes": "node scripts/db-indexes.js",
     "db:indexes:build": "node scripts/db-indexes.js --build"
   },

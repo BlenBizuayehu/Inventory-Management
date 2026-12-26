@@ -5,6 +5,8 @@ const User = require('../models/User');
 const UserShop = require('../models/UserShop');
 const ErrorResponse = require('../utils/errorResponse');
 const { hasPermission } = require('../utils/access');
+const { isDemoMode } = require('../config/demo');
+const { isAllowedDemoRequest, DISABLED_MESSAGE } = require('./demoGuard');
 
 // Only the Authorization header is accepted. Tokens in query strings or bodies end up in
 // logs, browser history and referrers.
@@ -31,6 +33,15 @@ exports.protect = asyncHandler(async (req, res, next) => {
   const user = await User.findById(decoded.id).select('-passwordHash').lean();
   if (!user) {
     return next(new ErrorResponse('Not authorized, user no longer exists', 401));
+  }
+
+  // A demo deployment accepts only demo users; any other deployment never accepts them.
+  if (Boolean(user.isDemo) !== isDemoMode()) {
+    return next(new ErrorResponse('Not authorized for this server', 401));
+  }
+  // Demo users: reads plus the writes listed in middleware/demoGuard.js.
+  if (user.isDemo && !isAllowedDemoRequest(req.method, req.originalUrl)) {
+    return next(new ErrorResponse(DISABLED_MESSAGE, 403));
   }
 
   // Shop assignments only matter for users without full access.

@@ -25,6 +25,7 @@ const InventoryRoutes = require('./routes/InventoryRoutes');
 const CreditRoutes = require('./routes/CreditRoutes');
 const CustomerRoutes = require('./routes/CustomerRoutes');
 const ReportRoutes = require('./routes/ReportRoutes');
+const DemoRoutes = require('./routes/DemoRoutes');
 
 const app = express();
 
@@ -73,6 +74,8 @@ app.use('/api/batches', BatchRoutes);
 app.use('/api/inventory', InventoryRoutes);
 app.use('/api/credits', CreditRoutes);
 app.use('/api/customers', CustomerRoutes);
+// Live demo entry; answers 404 unless DEMO_MODE=true (config/demo.js).
+app.use('/api/demo', DemoRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ success: false, error: 'Not found' });

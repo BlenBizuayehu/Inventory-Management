@@ -102,6 +102,12 @@ npm run seed:remove -- --db <database> --yes      # remove the demo
   Removal deletes demo records only and refuses if real records use the demo shops or store.
 - The demo never runs automatically and is not meant for a production database.
 
+## Live demo
+
+A one-click public demo runs as a **separate deployment** of this backend (`DEMO_MODE=true`)
+on its own `inventory-demo` database, with a reset script and a server-side write allowlist.
+See [docs/DEMO.md](docs/DEMO.md) for isolation, allowed actions, reset and setup.
+
 ## Database indexes
 
 Indexes are no longer built automatically in production (`autoIndex` is off when

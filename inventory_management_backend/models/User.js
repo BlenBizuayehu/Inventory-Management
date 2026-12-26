@@ -102,6 +102,12 @@ const UserSchema = new mongoose.Schema({
     }
   },
   lastLogin: Date,
+  // Live-demo account (config/demo.js). Set only by scripts/demo-reset.js, never through the
+  // API. Demo users are accepted only by a DEMO_MODE deployment, and other users never are.
+  isDemo: {
+    type: Boolean,
+    default: false
+  },
   createdAt: {
     type: Date,
     default: Date.now
