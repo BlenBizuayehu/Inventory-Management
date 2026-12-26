@@ -11,7 +11,9 @@
     "catalogue:import": "node scripts/catalogue-import.js",
     "seed:check": "node scripts/seed-demo.js",
     "seed": "node scripts/seed-demo.js --apply",
-    "seed:remove": "node scripts/seed-demo.js --remove"
+    "seed:remove": "node scripts/seed-demo.js --remove",
+    "db:indexes": "node scripts/db-indexes.js",
+    "db:indexes:build": "node scripts/db-indexes.js --build"
   },
   "keywords": [],
   "author": "",
