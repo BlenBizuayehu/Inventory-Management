@@ -48,6 +48,9 @@ const ProductSchema = new mongoose.Schema({
     default: Date.now
   }
 }, {
+  // updatedAt shows whether a product changed after a given moment (used by demo cleanup);
+  // createdAt keeps its own field above.
+  timestamps: { createdAt: false, updatedAt: 'updatedAt' },
   toJSON: { virtuals: true },
   toObject: { virtuals: true }
 });

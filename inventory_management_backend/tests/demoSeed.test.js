@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
-const { createWorld, createShop, createUser } = require('./helpers');
+const { api, bearer, createWorld, createShop, createUser } = require('./helpers');
 const Product = require('../models/Product');
 const Sale = require('../models/Sale');
 const Credit = require('../models/Credit');
@@ -228,6 +228,26 @@ describe('remove', () => {
     expect((await cli(['--remove', '--db', DB(), '--yes'])).code).toBe(0);
     const again = await applyDemo({ env: {} });
     expect(again.results.filter((r) => r.type === 'sale' && r.result === 'created')).toHaveLength(SALE_COUNT);
+  });
+
+  test('legitimate price changes survive removal, even to the same number', async () => {
+    await applyDemo({ env: {} });
+    const sameValue = await Product.findOne({ catalogueKey: 'te-eth-quartz-5000-sl-20w-50' });
+    const edited = await Product.findOne({ catalogueKey: 'te-eth-quartz-9000-egy-mvp-5w-40' });
+    const untouched = await Product.findOne({ catalogueKey: 'te-eth-quartz-ineo-htc-5w-30' });
+    // The owner re-enters exactly the demo price through price management (price history entry).
+    const set = await api().put(`/api/prices/set-current/${sameValue._id}`).set(bearer(world.owner)).send({ newPrice: sameValue.currentSellPrice });
+    expect(set.status).toBe(200);
+    // Another product is edited (price unchanged) through the product form.
+    expect((await api().put(`/api/products/${edited._id}`).set(bearer(world.owner)).send({ packagingSize: '4 L' })).status).toBe(200);
+
+    const res = await cli(['--remove', '--db', DB(), '--yes']);
+    expect(res.code).toBe(0);
+    expect(res.out).toMatch(/left as it is \(price set again since the demo\)/);
+    expect(res.out).toMatch(/left as it is \(product edited since the demo\)/);
+    expect((await Product.findById(sameValue._id)).currentSellPrice).toBe(sameValue.currentSellPrice);
+    expect((await Product.findById(edited._id)).currentSellPrice).toBe(edited.currentSellPrice);
+    expect((await Product.findById(untouched._id)).currentSellPrice).toBe(0);
   });
 
   test('refuses, writing nothing, when real records use the demo locations', async () => {

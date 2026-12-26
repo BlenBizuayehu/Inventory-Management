@@ -26,6 +26,7 @@ const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
+const ProductPrice = require('../models/ProductPrice');
 const Store = require('../models/Store');
 const Shop = require('../models/Shop');
 const Supplier = require('../models/Supplier');
@@ -350,9 +351,12 @@ const applyStep = async (step, ctx) => {
           { $set: { currentSellPrice: sellPrice } }, { session },
         );
         if (res.modifiedCount !== 1) throw new stock.StockError('product already has a price; the demo uses it', 409);
+        // Ownership evidence: the product's updatedAt from this very write. Any later change to
+        // the product, or any later price-history entry, means the price is no longer the demo's.
+        const { updatedAt } = await Product.findById(step.product._id).select('updatedAt').session(session).lean();
         await mongoose.connection.db.collection(STATE_COLLECTION).updateOne(
           { _id: STATE_ID },
-          { $push: { pricesSet: { product: step.product._id, sellPrice } }, $setOnInsert: { createdAt: new Date() } },
+          { $push: { pricesSet: { product: step.product._id, sellPrice, setAt: updatedAt } }, $setOnInsert: { createdAt: new Date() } },
           { upsert: true, session },
         );
       });
@@ -485,10 +489,19 @@ const planRemoval = async () => {
     if (used) keepUsers.push(String(u));
   }
   const state = await readState();
+  // A demo price is reset only when every piece of evidence says it is still the demo's: same
+  // value, the product untouched since the demo set it, and no price-history entry since then
+  // (price management writes one even when the owner enters the same number).
   const prices = [];
   for (const p of state.pricesSet) {
-    const product = await Product.findById(p.product).select('name currentSellPrice').lean();
-    if (product) prices.push({ product: p.product, name: product.name, sellPrice: p.sellPrice, reset: product.currentSellPrice === p.sellPrice });
+    const product = await Product.findById(p.product).select('name currentSellPrice updatedAt').lean();
+    if (!product) continue;
+    let keep = null;
+    if (!p.setAt) keep = 'no ownership record';
+    else if (product.currentSellPrice !== p.sellPrice) keep = 'price changed since the demo';
+    else if (await ProductPrice.exists({ product: p.product, createdAt: { $gte: p.setAt } })) keep = 'price set again since the demo';
+    else if (!product.updatedAt || product.updatedAt.getTime() !== new Date(p.setAt).getTime()) keep = 'product edited since the demo';
+    prices.push({ product: p.product, name: product.name, sellPrice: p.sellPrice, setAt: p.setAt, reset: !keep, keep });
   }
   const itemIds = await InvoiceItem.find({ invoice: { $in: d.invoices } }).distinct('_id');
   const counts = {
@@ -535,7 +548,7 @@ const removeDemo = async () => {
     await Store.deleteMany({ _id: d.store }, o);
     // Demo prices go back to "no price" (0, the model default) only while unchanged.
     for (const p of plan.prices.filter((x) => x.reset)) {
-      await Product.updateOne({ _id: p.product, currentSellPrice: p.sellPrice }, { $set: { currentSellPrice: 0 } }, o);
+      await Product.updateOne({ _id: p.product, currentSellPrice: p.sellPrice, updatedAt: p.setAt }, { $set: { currentSellPrice: 0 } }, o);
     }
     await mongoose.connection.db.collection(STATE_COLLECTION).deleteOne({ _id: STATE_ID }, o);
   });

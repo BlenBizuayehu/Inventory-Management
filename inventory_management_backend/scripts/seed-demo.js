@@ -39,7 +39,7 @@ const printRemoval = (plan, log) => {
   for (const [k, n] of Object.entries(plan.counts)) log(`  ${k.padEnd(16)} ${n}`);
   if (plan.keepSuppliers.length) log(`  kept: ${plan.keepSuppliers.length} demo supplier(s) used by real invoices`);
   if (plan.keepUsers.length) log(`  kept: ${plan.keepUsers.length} demo user(s) referenced by real records`);
-  for (const p of plan.prices) log(`  price of ${p.name}: ${p.reset ? 'reset to no price' : 'changed since the demo, left as it is'}`);
+  for (const p of plan.prices) log(`  price of ${p.name}: ${p.reset ? 'reset to no price' : `left as it is (${p.keep})`}`);
   for (const b of plan.blockers) log(`  BLOCKED: ${b}`);
 };
 
