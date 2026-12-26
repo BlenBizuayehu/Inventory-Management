@@ -139,6 +139,9 @@ const main = async () => {
       for (const issue of report.issues) console.log(`  ${JSON.stringify(issue)}`);
     }
     console.log(`${report.fixes.length} record(s) can be fixed automatically (totals and piece carry-over only).`);
+    const historical = await checkHistoricalTransfers();
+    console.log(`${historical.total} transfer(s) predate batch tracking: ${historical.corrected} corrected, ${historical.uncorrected.length} not corrected.`);
+    if (historical.uncorrected.length) console.log(`  Not corrected (review in the app, Transfers > Historical transfers): ${historical.uncorrected.join(', ')}`);
 
     if (!repair) {
       console.log('Read-only check: nothing was written.');
@@ -163,4 +166,14 @@ if (require.main === module) {
   });
 }
 
-module.exports = { checkStock, repairStock };
+// Read-only: transfers saved before batch tracking (cannot be edited; correct them in the app).
+const checkHistoricalTransfers = async (db = mongoose.connection.db) => {
+  const legacy = await db.collection('transfers').find({
+    products: { $elemMatch: { $or: [{ allocations: { $exists: false } }, { allocations: { $size: 0 } }] } },
+  }).project({ _id: 1 }).toArray();
+  const corrected = await db.collection('transfercorrections').distinct('transfer', { transfer: { $in: legacy.map((t) => t._id) } });
+  const done = new Set(corrected.map(String));
+  return { total: legacy.length, corrected: done.size, uncorrected: legacy.map((t) => String(t._id)).filter((id) => !done.has(id)) };
+};
+
+module.exports = { checkStock, repairStock, checkHistoricalTransfers };

@@ -179,4 +179,5 @@ module.exports = {
   addToShop,
   removeFromShop,
   removeExactFromShop,
+  LEGACY_BATCH,
 };

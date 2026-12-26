@@ -7,6 +7,8 @@ const {
   deleteTransfer,
   getTransfer,
   getTransferHistory,
+  getHistoricalTransfers,
+  correctTransfer,
 } = require('../controllers/TransferController');
 const { protect, authorize, allow } = require('../middleware/auth');
 
@@ -21,6 +23,7 @@ router.route('/')
   .post(authorize('admin', 'owner'), createTransfer);
 
 router.get('/locations', canView, getLocations);
+router.get('/historical', canView, getHistoricalTransfers);
 
 router.route('/:id')
   .get(canView, getTransfer)
@@ -28,5 +31,7 @@ router.route('/:id')
   .delete(authorize('admin', 'owner'), deleteTransfer);
 
 router.get('/:id/history', canView, getTransferHistory);
+// Same roles as editing a transfer.
+router.post('/:id/correction', authorize('admin', 'owner'), correctTransfer);
 
 module.exports = router;

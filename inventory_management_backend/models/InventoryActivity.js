@@ -78,6 +78,11 @@ if (mongoose.models.InventoryActivity) {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Transfer'
     },
+    // The correction of a historical transfer this activity belongs to.
+    transferCorrection: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'TransferCorrection'
+    },
     direction: {
       type: String,
       enum: ['in', 'out']

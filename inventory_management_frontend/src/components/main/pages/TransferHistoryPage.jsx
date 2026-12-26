@@ -8,7 +8,8 @@ import {
   FaWarehouse
 } from 'react-icons/fa';
 import { useNavigate, useParams } from 'react-router-dom';
-import api from '../../../api';
+import api, { errorMessage } from '../../../api';
+import PermissionWrapper from '../../system/PermissionWrapper';
 import './TransferHistoryPage.css';
 
 const TransferHistoryPage = () => {
@@ -17,6 +18,46 @@ const TransferHistoryPage = () => {
   const [transfer, setTransfer] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reason, setReason] = useState('');
+  const [correcting, setCorrecting] = useState(false);
+  const [correctionError, setCorrectionError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [returnQty, setReturnQty] = useState({}); // product id -> pieces to return
+
+  // Historical transfers (before batch tracking) are corrected by returning their stock to the
+  // store as a separate, linked record; the transfer itself is never changed.
+  const submitCorrection = async (e) => {
+    e.preventDefault();
+    if (!reason.trim()) {
+      setCorrectionError('Please give a reason for the correction.');
+      return;
+    }
+    const lines = transfer.products.map((p) => {
+      const productId = p.product?._id || p.product;
+      const size = p.piecesPerPack || 1;
+      const pieces = Number(returnQty[productId] ?? (p.packs || 0) * size + (p.pieces || 0));
+      return { product: productId, size, pieces };
+    });
+    if (lines.some((l) => !Number.isInteger(l.pieces) || l.pieces < 0)) {
+      setCorrectionError('Quantities must be whole numbers of zero or more.');
+      return;
+    }
+    if (!window.confirm('Return these quantities from the shop to the store? A transfer can be corrected only once.')) return;
+    setCorrecting(true);
+    setCorrectionError('');
+    try {
+      await api.post(`/transfers/${id}/correction`, {
+        reason: reason.trim(),
+        products: lines.map((l) => ({ product: l.product, packs: Math.floor(l.pieces / l.size), pieces: l.pieces % l.size })),
+      });
+      setReason('');
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setCorrectionError(errorMessage(err, 'The correction could not be recorded.'));
+    } finally {
+      setCorrecting(false);
+    }
+  };
 
   useEffect(() => {
     const fetchTransfer = async () => {
@@ -33,7 +74,7 @@ const TransferHistoryPage = () => {
     };
 
     fetchTransfer();
-  }, [id]);
+  }, [id, reloadKey]);
 
   // Helper function to calculate total pieces
   const calculateTotalPieces = (product) => {
@@ -55,6 +96,46 @@ const TransferHistoryPage = () => {
           Edit History for Transfer #{transfer._id.slice(-6)}
         </h1>
       </div>
+
+      {transfer.legacy && (
+        <div className="historical-note" role="note">
+          <strong>Recorded before batch tracking.</strong> This transfer cannot be edited or deleted,
+          because the batches it moved were not recorded.
+          {transfer.correction ? (
+            <p>
+              Corrected on {new Date(transfer.correction.createdAt).toLocaleString()}
+              {transfer.correction.createdBy?.username ? ` by ${transfer.correction.createdBy.username}` : ''}:{' '}
+              {transfer.correction.products.reduce((s, p) => s + p.pieces, 0)} pieces returned to the store.
+              Reason: {transfer.correction.reason}
+            </p>
+          ) : (
+            <PermissionWrapper requiredPermission="role:owner|admin">
+              <form onSubmit={submitCorrection} className="correction-form">
+                <p>
+                  If this transfer was wrong, record a correction: stock is returned from the shop to the
+                  store as a new, linked record. Lower a quantity if part of it has already been sold.
+                </p>
+                {transfer.products.map((p) => {
+                  const productId = p.product?._id || p.product;
+                  const moved = (p.packs || 0) * (p.piecesPerPack || 1) + (p.pieces || 0);
+                  return (
+                    <div key={productId} className="correction-line">
+                      <label htmlFor={`return-${productId}`}>{p.product?.name || p.productName || 'Product'} (moved {moved} pieces)</label>
+                      <input id={`return-${productId}`} type="number" min="0" max={moved} step="1"
+                        value={returnQty[productId] ?? moved}
+                        onChange={(e) => setReturnQty((q) => ({ ...q, [productId]: e.target.value }))} />
+                    </div>
+                  );
+                })}
+                <label htmlFor="correction-reason">Reason</label>
+                <textarea id="correction-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+                {correctionError && <div className="inline-error" role="alert">{correctionError}</div>}
+                <button type="submit" disabled={correcting}>{correcting ? 'Recording...' : 'Return stock to store'}</button>
+              </form>
+            </PermissionWrapper>
+          )}
+        </div>
+      )}
 
       {/* Current Transfer Details */}
       <div className="current-transfer-details">

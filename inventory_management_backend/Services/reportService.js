@@ -16,6 +16,7 @@ const InventoryShop = require('../models/InventoryShop');
 const InvoiceItem = require('../models/InvoiceItem');
 const Sale = require('../models/Sale');
 const Transfer = require('../models/Transfer');
+const TransferCorrection = require('../models/TransferCorrection');
 const InventoryActivity = require('../models/InventoryActivity');
 const Product = require('../models/Product');
 const Store = require('../models/Store');
@@ -307,6 +308,14 @@ class ReportService {
       { label: 'Pieces transferred', value: rows.reduce((s, r) => s + r.pieces, 0), type: 'number' },
       { label: 'Edited transfers', value: rows.filter((r) => r.edited === 'Yes').length, type: 'number' },
     ];
+    // Corrections of historical transfers in the period (stock returned from shops to stores).
+    const corrections = await TransferCorrection.find({ createdAt: { $gte: period.start, $lte: period.end }, ...shopFilter(ids, 'shop') })
+      .populate('createdBy', 'username').populate('shop', 'name').populate('store', 'name').sort({ createdAt: 1 }).lean();
+    const correctionRows = corrections.map((c) => ({
+      date: dayOf(c.createdAt), from: c.shop?.name || 'Unknown shop', to: c.store?.name || 'Unknown store',
+      pieces: c.products.reduce((s, p) => s + p.pieces, 0), reason: c.reason, by: c.createdBy?.username || 'Unknown',
+    }));
+    report.summary.push({ label: 'Pieces returned by corrections', value: correctionRows.reduce((s, r) => s + r.pieces, 0), type: 'number' });
     report.tables.push({ key: 'transfers', title: 'Transfers', columns: [
       { key: 'date', label: 'Date', type: 'date' }, { key: 'from', label: 'From store', type: 'text' }, { key: 'to', label: 'To shop', type: 'text' },
       { key: 'products', label: 'Products', type: 'number' }, { key: 'pieces', label: 'Pieces', type: 'number' },
@@ -315,6 +324,10 @@ class ReportService {
     report.tables.push({ key: 'frequent', title: 'Most transferred products', columns: [
       { key: 'product', label: 'Product', type: 'text' }, { key: 'transfers', label: 'Transfers', type: 'number' }, { key: 'pieces', label: 'Pieces', type: 'number' },
     ], rows: Object.values(frequent).sort((a, b) => b.pieces - a.pieces).slice(0, 20) });
+    report.tables.push({ key: 'corrections', title: 'Corrections of historical transfers (returned to store)', columns: [
+      { key: 'date', label: 'Date', type: 'date' }, { key: 'from', label: 'From shop', type: 'text' }, { key: 'to', label: 'To store', type: 'text' },
+      { key: 'pieces', label: 'Pieces', type: 'number' }, { key: 'reason', label: 'Reason', type: 'text' }, { key: 'by', label: 'By', type: 'text' },
+    ], rows: correctionRows });
     return report;
   }
 

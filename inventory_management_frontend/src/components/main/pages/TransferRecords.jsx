@@ -1,250 +1,97 @@
+// Transfer records: every transfer the user may see, with links to its details. Transfers saved
+// before batch tracking are marked; they cannot be edited, only corrected once from their page.
 import { useEffect, useState } from 'react';
-import { FaBoxOpen, FaExchangeAlt, FaHistory, FaUser, FaWarehouse } from 'react-icons/fa';
-import { Link, useParams } from 'react-router-dom';
-import api from '../../../api';
-import './StoreHistory.css';
+import { FaExchangeAlt } from 'react-icons/fa';
+import { Link, useNavigate } from 'react-router-dom';
+import api, { errorMessage } from '../../../api';
+import PermissionWrapper from '../../system/PermissionWrapper';
+import StatusMessage from '../../system/StatusMessage';
+import './TransferRecords.css';
 
-const StoreHistory = () => {
-  const { id: storeId } = useParams();
-  const [history, setHistory] = useState([]);
-  const [store, setStore] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [filter, setFilter] = useState('all');
+const linePieces = (p) => (p.packs || 0) * (p.piecesPerPack || 1) + (p.pieces || 0);
+
+const TransferRecords = () => {
+  const navigate = useNavigate();
+  const [transfers, setTransfers] = useState([]);
+  const [historical, setHistorical] = useState(new Map());
+  const [names, setNames] = useState(new Map());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchData = async () => {
+    const load = async () => {
       try {
-        setIsLoading(true);
-        setError(null);
-        
-        // Fetch store details and history
-        const [storeResponse, historyResponse] = await Promise.all([
-          api.get(`/stores/${storeId}`),
-          api.get(`/inventory/store-history/${storeId}`)
+        const [list, legacy, locations] = await Promise.all([
+          api.get('/transfers'),
+          api.get('/transfers/historical'),
+          api.get('/transfers/locations'),
         ]);
-
-        // Set store details
-        setStore(storeResponse.data.data || storeResponse.data);
-
-        // Process history data - SIMPLIFIED AND FIXED
-        const historyData = historyResponse.data.data || historyResponse.data || [];
-        
-        const processedHistory = historyData.map(activity => {
-          // Calculate total pieces
-          const packSize = activity.packSize || 1;
-          const packs = activity.packs || 0;
-          const pieces = activity.pieces || 0;
-          const totalPieces = (packs * packSize) + pieces;
-
-          // Format quantity display
-          let displayQuantity = '';
-          if (packSize > 1) {
-            if (packs > 0 && pieces > 0) {
-              displayQuantity = `${packs} pack${packs !== 1 ? 's' : ''} × ${packSize} + ${pieces} piece${pieces !== 1 ? 's' : ''} = ${totalPieces} pieces`;
-            } else if (packs > 0) {
-              displayQuantity = `${packs} pack${packs !== 1 ? 's' : ''} × ${packSize} = ${totalPieces} pieces`;
-            } else {
-              displayQuantity = `${pieces} piece${pieces !== 1 ? 's' : ''}`;
-            }
-          } else {
-            displayQuantity = `${totalPieces} piece${totalPieces !== 1 ? 's' : ''}`;
-          }
-
-          // FIXED: Get location name properly
-          let locationName = 'Unknown Location';
-          if (activity.type === 'transfer') {
-            // Check all possible ways destination might be stored
-            if (activity.destination?.name) {
-              locationName = activity.destination.name;
-            } else if (activity.toLocation?.name) {
-              locationName = activity.toLocation.name;
-            } else if (activity.destination) {
-              // If it's just an ID, show the ID
-              locationName = `Shop ${activity.destination.toString().slice(-6)}`;
-            } else if (activity.toLocation) {
-              locationName = `Shop ${activity.toLocation.toString().slice(-6)}`;
-            } else if (activity.description?.includes('to shop')) {
-              // Try to extract from description as fallback
-              const shopMatch = activity.description.match(/to shop (\w+)/i);
-              locationName = shopMatch ? `Shop ${shopMatch[1]}` : 'Unknown Shop';
-            }
-          } else if (activity.type === 'receipt') {
-            if (activity.source?.name) {
-              locationName = activity.source.name;
-            } else if (activity.source) {
-              locationName = `Store ${activity.source.toString().slice(-6)}`;
-            }
-          }
-
-          return {
-            ...activity,
-            packs,
-            pieces,
-            packSize,
-            totalPieces,
-            displayQuantity,
-            locationName,
-            product: activity.product || { name: 'Unknown Product', sku: 'N/A' },
-            batchNumber: activity.batchNumber || activity.batch || 'N/A',
-            user: activity.user || { name: 'System' }
-          };
-        });
-
-        setHistory(processedHistory);
+        setTransfers(list.data.data || []);
+        setHistorical(new Map((legacy.data.data || []).map((t) => [t._id, t])));
+        const { shops = [], stores = [] } = locations.data.data || {};
+        setNames(new Map([...shops, ...stores].map((l) => [String(l.id), l.name])));
       } catch (err) {
-        console.error('Fetch error:', err);
-        setError(err.response?.data?.error || err.message || 'Failed to load history');
+        setError(errorMessage(err, 'Could not load transfers.'));
       } finally {
-        setIsLoading(false);
+        setLoading(false);
       }
     };
+    load();
+  }, []);
 
-    if (storeId) fetchData();
-  }, [storeId]);
+  if (loading) return <StatusMessage type="loading">Loading transfers...</StatusMessage>;
+  if (error) return <StatusMessage type="error">{error}</StatusMessage>;
 
-  const filteredHistory = history.filter(activity => {
-    switch (filter) {
-      case 'transfers': return activity.type === 'transfer';
-      case 'receipts': return activity.type === 'receipt';
-      case 'adjustments': return activity.type === 'adjustment';
-      default: return true;
-    }
-  });
-
-  const getActivityTitle = (activity) => {
-    switch (activity.type) {
-      case 'transfer': return 'Transfer to Shop';
-      case 'receipt': return 'Stock Receipt';
-      case 'adjustment': return 'Stock Adjustment';
-      default: return 'Inventory Activity';
-    }
-  };
-
-  const getActivityIcon = (type) => {
-    switch (type) {
-      case 'transfer': return <FaExchangeAlt className="transfer-icon" />;
-      case 'receipt': return <FaBoxOpen className="receipt-icon" />;
-      default: return <FaHistory className="default-icon" />;
-    }
-  };
-
-  if (isLoading) return <div className="loading">Loading history...</div>;
-  if (error) return <div className="error-message">Error: {error}</div>;
+  const nameOf = (id) => names.get(String(id?._id || id)) || 'Unknown';
+  const uncorrected = [...historical.values()].filter((t) => !t.correctedAt).length;
 
   return (
-    <div className="store-history-container">
-      <div className="history-header">
-        <div className="header-top">
-          <Link to="/owner/dashboard/inventory" className="back-button">
-            ← Back to Inventory
-          </Link>
-          <h1>
-            <FaWarehouse className="header-icon" />
-            {store?.name || 'Store'} Inventory History
-          </h1>
-        </div>
-        
-        {store && (
-          <div className="store-info">
-            <span className="store-name">{store.name}</span>
-            {store.location && <span className="store-location">{store.location}</span>}
-          </div>
-        )}
-        
-        <div className="filter-controls">
-          <button className={`filter-button ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>
-            All Activities ({history.length})
-          </button>
-          <button className={`filter-button ${filter === 'transfers' ? 'active' : ''}`} onClick={() => setFilter('transfers')}>
-            <FaExchangeAlt /> Transfers ({history.filter(a => a.type === 'transfer').length})
-          </button>
-          <button className={`filter-button ${filter === 'receipts' ? 'active' : ''}`} onClick={() => setFilter('receipts')}>
-            <FaBoxOpen /> Receipts ({history.filter(a => a.type === 'receipt').length})
-          </button>
-        </div>
+    <div className="dashboard-page">
+      <div className="page-header">
+        <h1 className="page-title"><FaExchangeAlt /> Transfer records</h1>
       </div>
-
-      <div className="activity-list">
-        {filteredHistory.length > 0 ? (
-          filteredHistory.map((activity) => (
-            <div key={activity._id} className={`activity-item ${activity.type}`}>
-              <div className="activity-icon">
-                {getActivityIcon(activity.type)}
-              </div>
-              
-              <div className="activity-content">
-                <div className="activity-header">
-                  <div className="activity-title">
-                    <h3>{getActivityTitle(activity)}</h3>
-                    {activity.batchNumber !== 'N/A' && (
-                      <span className="batch-tag">Batch: {activity.batchNumber}</span>
+      {uncorrected > 0 && (
+        <div className="historical-note" role="note">
+          {uncorrected} transfer(s) were recorded before batch tracking. They cannot be edited or deleted;
+          open one to record a correction that returns its stock to the store.
+        </div>
+      )}
+      {transfers.length === 0 ? (
+        <StatusMessage type="empty">No transfers yet.</StatusMessage>
+      ) : (
+        <table className="data-table">
+          <thead>
+            <tr><th>Date</th><th>From store</th><th>To shop</th><th>Pieces</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {transfers.map((t) => {
+              const legacy = historical.get(t._id);
+              return (
+                <tr key={t._id}>
+                  <td>{new Date(t.transferDate).toLocaleDateString()}</td>
+                  <td>{nameOf(t.fromLocation)}</td>
+                  <td>{nameOf(t.toLocation)}</td>
+                  <td>{(t.products || []).reduce((s, p) => s + linePieces(p), 0)}</td>
+                  <td>{legacy ? (legacy.correctedAt ? 'Historical (corrected)' : 'Historical') : ''}</td>
+                  <td>
+                    <Link to={`/owner/dashboard/transfers/history/${t._id}`}>Details</Link>
+                    {!legacy && (
+                      <PermissionWrapper requiredPermission="role:owner|admin">
+                        {' '}
+                        <button type="button" className="link-button" onClick={() => navigate('/owner/dashboard/transfer', { state: { editData: { id: t._id } } })}>
+                          Edit
+                        </button>
+                      </PermissionWrapper>
                     )}
-                  </div>
-                  <span className="activity-date">
-                    {new Date(activity.date || activity.createdAt).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })}
-                  </span>
-                </div>
-                
-                <div className="activity-details">
-                  <div className="detail-row">
-                    <span className="detail-label">Product:</span>
-                    <span className="detail-value">
-                      <strong>{activity.product.name}</strong>
-                      {activity.product.sku && activity.product.sku !== 'N/A' && ` (SKU: ${activity.product.sku})`}
-                    </span>
-                  </div>
-
-                  <div className="detail-row">
-                    <span className="detail-label">Quantity:</span>
-                    <span className="detail-value quantity-value">{activity.displayQuantity}</span>
-                  </div>
-
-                  <div className="detail-row">
-                    <span className="detail-label">
-                      {activity.type === 'transfer' ? 'To:' : 'From:'}
-                    </span>
-                    <span className="detail-value">{activity.locationName}</span>
-                  </div>
-
-                  <div className="detail-row">
-                    <span className="detail-label">User:</span>
-                    <span className="detail-value">
-                      <FaUser className="user-icon" />
-                      {activity.user.name}
-                    </span>
-                  </div>
-
-                  {activity.description && (
-                    <div className="detail-row">
-                      <span className="detail-label">Notes:</span>
-                      <span className="detail-value notes-text">{activity.description}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="empty-state">
-            <FaHistory className="empty-icon" />
-            <h3>No activities found</h3>
-            <p>
-              {filter === 'all' 
-                ? 'This store has no recorded inventory activities yet.'
-                : `No ${filter} activities found for this store.`}
-            </p>
-          </div>
-        )}
-      </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 };
 
-export default StoreHistory;
+export default TransferRecords;

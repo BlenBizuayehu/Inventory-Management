@@ -14,7 +14,8 @@ const transferScope = (user) => {
 const canSeeTransfer = (user, transfer) => accessibleShopIds(user) === null || canAccessShop(user, transfer.toLocation);
 
 const stock = require('../Services/stockService');
-const { readTransferRequest, applyTransfer, reverseTransfer, recordTransfer } = require('../Services/transferService');
+const { readTransferRequest, applyTransfer, reverseTransfer, recordTransfer, isLegacyTransfer, recordTransferCorrection } = require('../Services/transferService');
+const TransferCorrection = require('../models/TransferCorrection');
 
 const sendError = (res, err, fallback) => {
     if (err instanceof stock.StockError) {
@@ -105,6 +106,51 @@ exports.getTransfers = async (req, res, next) => {
   }
 };
 
+// @desc    Transfers recorded before batch tracking, with their correction (if any)
+// @route   GET /api/transfers/historical
+exports.getHistoricalTransfers = async (req, res, next) => {
+  try {
+    const transfers = await Transfer.find({
+      ...transferScope(req.user),
+      products: { $elemMatch: { $or: [{ allocations: { $exists: false } }, { allocations: { $size: 0 } }] } },
+    }).select('fromLocation toLocation transferDate products notes').sort({ transferDate: -1 }).lean();
+    const corrections = await TransferCorrection.find({ transfer: { $in: transfers.map((t) => t._id) } }).select('transfer createdAt').lean();
+    const corrected = new Map(corrections.map((c) => [String(c.transfer), c]));
+    const ids = transfers.flatMap((t) => [t.fromLocation, t.toLocation]).filter((v) => mongoose.Types.ObjectId.isValid(v));
+    const [stores, shops] = await Promise.all([
+      Store.find({ _id: { $in: ids } }).select('name').lean(),
+      Shop.find({ _id: { $in: ids } }).select('name').lean(),
+    ]);
+    const nameOf = new Map([...stores, ...shops].map((l) => [String(l._id), l.name]));
+    res.status(200).json({
+      success: true,
+      data: transfers.map((t) => ({
+        _id: t._id, transferDate: t.transferDate, notes: t.notes,
+        from: nameOf.get(String(t.fromLocation)) || 'Unknown store',
+        to: nameOf.get(String(t.toLocation)) || 'Unknown shop',
+        products: (t.products || []).length,
+        correctedAt: corrected.get(String(t._id))?.createdAt || null,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Correct a historical transfer by returning its stock to the store (new linked record)
+// @route   POST /api/transfers/:id/correction
+exports.correctTransfer = async (req, res) => {
+  try {
+    const correction = await stock.runInTransaction((session) => recordTransferCorrection(session, {
+      user: req.user, transferId: req.params.id, body: req.body || {},
+    }));
+    res.status(201).json({ success: true, data: correction });
+  } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ success: false, error: 'This transfer has already been corrected.' });
+    sendError(res, err, 'Transfer correction failed');
+  }
+};
+
 exports.getTransfer = async (req, res, next) => {
   try {
     const transfer = await Transfer.findById(req.params.id)
@@ -120,7 +166,11 @@ exports.getTransfer = async (req, res, next) => {
     if (!transfer || !canSeeTransfer(req.user, transfer)) {
       return res.status(404).json({ success: false, error: 'Transfer not found' });
     }
-    res.status(200).json({ success: true, data: transfer });
+    // Historical transfers (before batch tracking) cannot be edited; they can be corrected once.
+    const data = transfer.toObject();
+    data.legacy = isLegacyTransfer(data);
+    data.correction = data.legacy ? await TransferCorrection.findOne({ transfer: transfer._id }).populate('createdBy', 'username').lean() : null;
+    res.status(200).json({ success: true, data });
   } catch (err) {
     next(err);
   }
