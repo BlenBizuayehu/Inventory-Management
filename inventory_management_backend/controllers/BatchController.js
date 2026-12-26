@@ -1,13 +1,6 @@
 const Batch = require('../models/Batch');
-const invoiceItem = require('../models/InvoiceItem');
-const BatchAssignment = require('../models/BatchAssignment.js');
-const InventoryStore = require('../models/InventoryStore');
-const mongoose = require('mongoose');
-const Invoice = require('../models/Invoice');
 const Placement=require('../models/Placement.js');
-const InventoryActivity=require('../models/InventoryActivity.js');
 const asyncHandler = require('../middleware/async');
-const Store = require('../models/Store');
 const stock = require('../Services/stockService');
 const { placeInvoiceStock } = require('../Services/purchaseService');
 
@@ -141,48 +134,3 @@ exports.getPlacementsByInvoice = asyncHandler(async (req, res) => {
     });
   }
 });
-
-
-
-
-
-
-
-const migratePlacementsToInventory = async () => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
-  
-  try {
-    const placements = await Placement.find().session(session);
-
-    for (const placement of placements) {
-      await InventoryStore.findOneAndUpdate(
-        { product: placement.product, store: placement.store },
-        {
-          $push: {
-            batchBreakdown: {
-              batchNumber: placement.batchNumber,
-              packs: placement.packs,
-              pieces: placement.pieces,
-              packSize: placement.packSize
-            }
-          },
-          $set: { lastUpdated: new Date() }
-        },
-        { upsert: true, session }
-      );
-    }
-
-    await session.commitTransaction();
-    console.log('Successfully migrated placements to inventory');
-  } catch (error) {
-    await session.abortTransaction();
-    console.error('Migration failed:', error);
-    throw error;
-  } finally {
-    session.endSession();
-  }
-};
-
-// Run with: 
-// migratePlacementsToInventory().then(() => process.exit(0)).catch(() => process.exit(1));
