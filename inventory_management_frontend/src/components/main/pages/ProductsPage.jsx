@@ -10,7 +10,7 @@ const CATALOGUE_FIELDS = ["sku", "brand", "packagingSize", "reorderLevel", "refe
 const EMPTY_CATALOGUE_FIELDS = Object.fromEntries(CATALOGUE_FIELDS.map((f) => [f, ""]));
 
 const ProductsPage = () => {
-  const [products, setProducts] = useState([]);
+  const [, setProducts] = useState([]);
   const location = useLocation();
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [formData, setFormData] = useState({
@@ -25,8 +25,7 @@ const ProductsPage = () => {
     ...EMPTY_CATALOGUE_FIELDS
   });
 
-  const [isSubmitting, setIsSubmitting] = useState(false);  // Add this
-const [submitError, setSubmitError] = useState(null);    // Add this
+  const [, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -93,10 +92,6 @@ const [submitError, setSubmitError] = useState(null);    // Add this
   navigate(`/owner/dashboard/allproducts?productId=${productId}`);
 };
 
-  const getCategoryName = (categoryId) => {
-    const category = categories.find(c => c._id === categoryId);
-    return category ? category.name : "Uncategorized";
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -185,7 +180,7 @@ const [submitError, setSubmitError] = useState(null);    // Add this
       });
       setCategories((prev) => [...prev, res.data.data]);
       setFormData((prev) => ({ ...prev, newCategory: "" }));
-    } catch (err) {
+    } catch {
       alert("Failed to add category");
     }
   };
@@ -218,7 +213,6 @@ const [submitError, setSubmitError] = useState(null);    // Add this
   const saveCategoryEdit = async () => {
     if (!categoryEditName.trim()) return alert("Category name cannot be empty");
     try {
-      const token = localStorage.getItem("token");
       await api.put(`/categories/${categoryEditId}`, {
         name: categoryEditName.trim()
       });

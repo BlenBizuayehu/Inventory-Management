@@ -32,7 +32,7 @@ const Profile = () => {
         email: user.email,
         showInTeam: user.showInTeam,
       });
-    } catch (error) {
+    } catch {
       handleDisplayMessage('Failed to load profile data.', 'error');
     }
   };

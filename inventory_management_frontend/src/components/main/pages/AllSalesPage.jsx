@@ -38,7 +38,7 @@ function AllSalesPage() {
                 setSystemSettings(settingsRes.data.data);
             }
 
-        } catch (err) {
+        } catch {
             setError('Failed to fetch sales records.');
         } finally {
             setLoading(false);

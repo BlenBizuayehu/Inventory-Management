@@ -32,7 +32,7 @@ const InventoryOverview = () => {
   const navigate = useNavigate();
   
   // Use shop context
-  const { currentShop, userShops, userRole, loading: shopContextLoading, hasFullAccess, debugInfo } = useShop();
+  const { currentShop, userShops, userRole, loading: shopContextLoading, hasFullAccess } = useShop();
   
   const [inventoryStats, setInventoryStats] = useState([
     { title: "Total Products", value: 0, icon: <FaOilCan />, path: "/owner/dashboard/products", color: "bg-blue-500" },
@@ -264,7 +264,7 @@ const InventoryOverview = () => {
             description: getActivityDescription(activity),
             date: activity.date || activity.createdAt
           })));
-        } catch (error) {
+        } catch {
           console.log('Could not fetch activities, using empty array');
           setRecentActivities([]);
         }
@@ -389,7 +389,7 @@ const InventoryOverview = () => {
             month: 'short',
             day: 'numeric'
           });
-    } catch (e) {
+    } catch {
       return 'Invalid Date';
     }
   };

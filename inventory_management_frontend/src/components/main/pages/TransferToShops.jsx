@@ -210,12 +210,11 @@ const TransferToShops = () => {
       notes: formData.notes
     };
 
-    let response;
     if (isEditMode && transferId) {
-      response = await api.put(`/transfers/${transferId}`, payload);
+      await api.put(`/transfers/${transferId}`, payload);
       setSuccess('Transfer updated successfully!');
     } else {
-      response = await api.post('/transfers', payload);
+      await api.post('/transfers', payload);
       setSuccess('Transfer created successfully!');
     }
     

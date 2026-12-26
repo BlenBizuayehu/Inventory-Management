@@ -2,10 +2,16 @@
 // the user record is kept alongside it and refreshed from /users/me.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import api from "../api";
+import { clearSession, currentToken } from "../utils/session";
 
 export const AuthContext = createContext({ currentUser: null, loading: false });
 
 const readStoredUser = () => {
+  // currentToken() also clears a session whose token has expired.
+  if (!currentToken()) {
+    localStorage.removeItem("user");
+    return null;
+  }
   try {
     return JSON.parse(localStorage.getItem("user") || "null");
   } catch {
@@ -15,10 +21,10 @@ const readStoredUser = () => {
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(readStoredUser);
-  const [loading, setLoading] = useState(Boolean(localStorage.getItem("token")));
+  const [loading, setLoading] = useState(() => Boolean(currentToken()));
 
   const refresh = useCallback(async () => {
-    if (!localStorage.getItem("token")) {
+    if (!currentToken()) {
       setCurrentUser(null);
       setLoading(false);
       return;
@@ -47,9 +53,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("userRole");
+    clearSession();
     setCurrentUser(null);
   }, []);
 

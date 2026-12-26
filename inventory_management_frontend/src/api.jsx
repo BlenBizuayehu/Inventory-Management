@@ -1,5 +1,6 @@
 // src/api.jsx
 import axios from "axios";
+import { clearSession, currentToken } from "./utils/session";
 
 // The backend origin comes from VITE_API_URL (e.g. https://your-api.onrender.com), set at build
 // time. Without it, development uses the local backend.
@@ -22,7 +23,8 @@ const api = axios.create({
 
 // Request interceptor to add auth token
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  // An expired token is dropped here rather than sent.
+  const token = currentToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -41,8 +43,7 @@ api.interceptors.response.use(
       error.response.status === 401 &&
       !originalRequest.url.includes("/users/login")
     ) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      clearSession();
       window.location.href = "/login";
     }
 

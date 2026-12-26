@@ -1,19 +1,23 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import './App.css';
 import './styles/shared.css';
 import Header from "./components/LandingPage/components/Header";
-import AboutPage from "./components/LandingPage/pages/AboutPage";
-import Homepage from './components/LandingPage/pages/Homepage';
-import Login from "./components/LandingPage/pages/Login";
-import ProductsPage from "./components/LandingPage/pages/ProductsPage";
 import Navbar from "./components/main/components/Navbar";
-import MainDashboard from "./components/main/pages/MainDashboard";
 import NotFound from "./components/system/NotFound";
 import ProtectedRoute from "./components/system/ProtectedRoute";
+import StatusMessage from "./components/system/StatusMessage";
 import { AuthProvider } from "./context/AuthContext";
 
 // 1. Import the ShopProvider from your context file
 import { ShopProvider } from "./context/shopContext";
+
+// Pages load on demand, so the landing page does not download the dashboard and vice versa.
+const AboutPage = lazy(() => import("./components/LandingPage/pages/AboutPage"));
+const Homepage = lazy(() => import("./components/LandingPage/pages/Homepage"));
+const Login = lazy(() => import("./components/LandingPage/pages/Login"));
+const ProductsPage = lazy(() => import("./components/LandingPage/pages/ProductsPage"));
+const MainDashboard = lazy(() => import("./components/main/pages/MainDashboard"));
 
 
 function App() {
@@ -24,6 +28,7 @@ function App() {
         <Header/>
         <Navbar/>
 
+        <Suspense fallback={<StatusMessage type="loading">Loading…</StatusMessage>}>
         <Routes className="routes">
           {/* Public routes that do NOT need access to shop context */}
           <Route path="/" element={<Homepage/>} />
@@ -45,6 +50,7 @@ function App() {
           />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </Router>
       </AuthProvider>
     )

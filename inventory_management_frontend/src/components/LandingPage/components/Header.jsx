@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import "./Header.css";
 
 function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [, setIsProfileOpen] = useState(false);
   const profileRef = useRef(null);
-  const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
@@ -24,13 +23,6 @@ function Header() {
     setIsLoggedIn(!!token);
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    setIsLoggedIn(false);
-    navigate("/");
-  };
-
-  const toggleProfile = () => setIsProfileOpen(!isProfileOpen);
   const isLoginPage = location.pathname === "/login";
 
   // Don't show header when logged in

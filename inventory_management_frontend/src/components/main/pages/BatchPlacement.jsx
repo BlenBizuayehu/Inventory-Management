@@ -40,12 +40,6 @@ useEffect(() => {
        console.log('Existing placements data:', existingPlacements);
       console.log('Stores data:', stores);
       
-      // Create store map for quick lookup
-      const storeMap = stores.reduce((map, store) => {
-        map[store._id] = store.name;
-        return map;
-      }, {});
-
       // Initialize placements with calculated quantities
       const updatedPlacements = invoiceItems.map(item => {
         const product = item.product || {};

@@ -8,7 +8,7 @@ import './NewBatchEntry.css';
 const NewBatchEntry = () => {
   const { invoiceId } = useParams();
   const [isEditMode, setIsEditMode] = useState(false);
-  const [originalInvoiceData, setOriginalInvoiceData] = useState(null);
+  const [, setOriginalInvoiceData] = useState(null);
   const [formData, setFormData] = useState({
     supplierName: '',
     invoiceNumber: '',
@@ -24,7 +24,6 @@ const NewBatchEntry = () => {
   const [systemSettings, setSystemSettings] = useState({ vatRate: 0, currency: '' });
   const [suppliers, setSuppliers] = useState([]);
   const [products, setProducts] = useState([]);
-  const [vatRate, setVatRate] = useState(0.15);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);

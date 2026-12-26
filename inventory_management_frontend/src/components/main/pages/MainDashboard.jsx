@@ -1,38 +1,42 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import StatusMessage from "../../system/StatusMessage";
+import "./MainDashboard.css";
 import NotFound from "../../system/NotFound";
 import ProtectedRoute from "../../system/ProtectedRoute";
-import CustomerDetail from "./CustomerDetail";
-import CustomersPage from "./CustomersPage";
-import PricesListPage from "../../system/PricesListPage";
-import ProductPrice from "../../system/ProductPrice";
-import SettingsPage from "../../system/SettingsPage";
-import ShopsPage from "../../system/ShopsPage";
-import StoresPage from "../../system/StoresPage";
-import SuppliersPage from "../../system/SuppliersPage";
-import UserShopAssignment from "../../system/UserShopAssignment";
-import Profile from "../components/Profile";
-import AllProductsPage from "../pages/AllProductsPage";
-import AllSalesPage from "../pages/AllSalesPage";
-import BatchPlacement from "../pages/BatchPlacement";
-import InventoryOverview from "../pages/InventoryOverview";
-import InvoicesPage from '../pages/InvoicesPage';
-import NewBatchEntry from "../pages/NewBatchEntry";
-import ProductsPage from "../pages/ProductsPage";
-import ReceivablesPage from "../pages/ReceivablesPage";
-import ReportsPage from "../pages/ReportsPage";
-import ShopHistory from "../pages/ShopHistory";
-import StoreHistory from "../pages/StoreHistory";
-import TransferHistoryPage from "../pages/TransferHistoryPage";
-import TransferRecords from '../pages/TransferRecords';
-import TransferToShops from "../pages/TransferToShops";
-import UserManagement from "../pages/UserManagement";
 
-import './MainDashboard.css';
-import SalesRegister from "./SalesRegister";
+// Each page is its own chunk, loaded when its route is first opened.
+const CustomerDetail = lazy(() => import("./CustomerDetail"));
+const CustomersPage = lazy(() => import("./CustomersPage"));
+const PricesListPage = lazy(() => import("../../system/PricesListPage"));
+const ProductPrice = lazy(() => import("../../system/ProductPrice"));
+const SettingsPage = lazy(() => import("../../system/SettingsPage"));
+const ShopsPage = lazy(() => import("../../system/ShopsPage"));
+const StoresPage = lazy(() => import("../../system/StoresPage"));
+const SuppliersPage = lazy(() => import("../../system/SuppliersPage"));
+const UserShopAssignment = lazy(() => import("../../system/UserShopAssignment"));
+const Profile = lazy(() => import("../components/Profile"));
+const AllProductsPage = lazy(() => import("../pages/AllProductsPage"));
+const AllSalesPage = lazy(() => import("../pages/AllSalesPage"));
+const BatchPlacement = lazy(() => import("../pages/BatchPlacement"));
+const InventoryOverview = lazy(() => import("../pages/InventoryOverview"));
+const InvoicesPage = lazy(() => import("../pages/InvoicesPage"));
+const NewBatchEntry = lazy(() => import("../pages/NewBatchEntry"));
+const ProductsPage = lazy(() => import("../pages/ProductsPage"));
+const ReceivablesPage = lazy(() => import("../pages/ReceivablesPage"));
+const ReportsPage = lazy(() => import("../pages/ReportsPage"));
+const ShopHistory = lazy(() => import("../pages/ShopHistory"));
+const StoreHistory = lazy(() => import("../pages/StoreHistory"));
+const TransferHistoryPage = lazy(() => import("../pages/TransferHistoryPage"));
+const TransferRecords = lazy(() => import("../pages/TransferRecords"));
+const TransferToShops = lazy(() => import("../pages/TransferToShops"));
+const UserManagement = lazy(() => import("../pages/UserManagement"));
+const SalesRegister = lazy(() => import("./SalesRegister"));
 
 const MainDashboard = () => {
   return(
     <div className="MainDashboard">
+      <Suspense fallback={<StatusMessage type="loading">Loading…</StatusMessage>}>
         <Routes>
             <Route path="overview" element={<InventoryOverview />} />
             <Route path="invoice" element={<ProtectedRoute any={['purchases.view', 'purchases.create']}><NewBatchEntry /></ProtectedRoute>} />
@@ -74,6 +78,7 @@ const MainDashboard = () => {
           <Route index element={<Navigate to="overview" replace />} />
           <Route path="*" element={<NotFound home="/owner/dashboard/overview" />} />
         </Routes>
+      </Suspense>
     </div>
   )
 };

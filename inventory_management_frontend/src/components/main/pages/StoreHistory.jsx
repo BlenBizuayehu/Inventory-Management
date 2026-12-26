@@ -63,7 +63,7 @@ const StoreHistory = () => {
                 const shopResponse = await api.get(`/shops/${activity.destination}`);
                 locationName = shopResponse.data.data?.name || shopResponse.data?.name || `Shop ${activity.destination.slice(-6)}`;
                 locationId = activity.destination;
-              } catch (err) {
+              } catch {
                 locationName = `Shop ${activity.destination.slice(-6)}`;
                 locationId = activity.destination;
               }

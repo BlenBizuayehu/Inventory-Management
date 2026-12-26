@@ -45,7 +45,7 @@ const ProductPrice = () => {
         initialPrices[product._id] = product.currentSellPrice?.toFixed(2) || '';
       });
       setCurrentPrices(initialPrices);
-    } catch (err) {
+    } catch {
       setError('Failed to fetch products.');
     } finally {
       setIsLoading(prev => ({ ...prev, products: false }));

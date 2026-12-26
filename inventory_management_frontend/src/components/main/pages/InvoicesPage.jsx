@@ -11,7 +11,7 @@ const InvoicesPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDate, setFilterDate] = useState('');
   const [expandedInvoice, setExpandedInvoice] = useState(null);
-  const [vatRate, setVatRate] = useState(0.15);
+  const vatRate = 0.15;
   const navigate = useNavigate();
 
   
@@ -258,7 +258,7 @@ const calculateItemTotals = (item) => {
                           </div>
                           
                           {invoice.items.map((item, index) => {
-                            const { quantity, itemTotal, itemTotalWithVat } = calculateItemTotals(item);
+                            const { itemTotal, itemTotalWithVat } = calculateItemTotals(item);
                             
                             return (
                               <div key={index} className="table-row">

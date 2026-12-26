@@ -27,7 +27,7 @@ const SalesRegister = () => {
   const [success, setSuccess] = useState(null);
   const [packSize, setPackSize] = useState(1);
   const [todaysSales, setTodaysSales] = useState([]);
-  const [dailyTotals, setDailyTotals] = useState({ subtotal: 0, tax: 0, total: 0 });
+  const [, setDailyTotals] = useState({ subtotal: 0, tax: 0, total: 0 });
   const [initialLoading, setInitialLoading] = useState(true);
   const [shopId, setShopId] = useState(null);
   const [shops, setShops] = useState([]);
@@ -42,7 +42,7 @@ const SalesRegister = () => {
         if (res.data.length === 1) {
           setShopId(res.data[0]._id);
         }
-      } catch (err) {
+      } catch {
         setError('Failed to fetch shops');
       } finally {
         setInitialLoading(false);
@@ -56,7 +56,7 @@ const SalesRegister = () => {
       try {
         const res = await api.get('/products', { params: { search: searchTerm, page: 1, limit: 10 } });
         setProducts(res.data.data);
-      } catch (err) {
+      } catch {
         setError('Failed to fetch products');
       }
     };
@@ -114,7 +114,7 @@ const SalesRegister = () => {
             setSystemSettings(settingsRes.data.data);
         }
 
-      } catch (err) {
+      } catch {
         setError('Failed to fetch initial page data. Please check your connection and refresh.');
       } finally {
         setInitialLoading(false);
@@ -132,7 +132,7 @@ const SalesRegister = () => {
           try {
             const res = await api.get(`/sales/batches/${selectedProduct._id}?shop=${shopId}`);
             setAvailableBatches(res.data.data);
-          } catch (err) {
+          } catch {
             setError('Failed to fetch batches');
           }
         };
@@ -607,7 +607,7 @@ const SalesRegister = () => {
                 <div className="no-sales">No sales recorded today yet</div>
             ) : (
                 <div className="sales-list">
-                  {todaysSales.map((sale, index) => (
+                  {todaysSales.map((sale) => (
                     <div key={sale._id} className="sale-card">
                       <div className="sale-header">
                         <span className="sale-number">Sale #{sale.saleNumber}</span> {/* Use actual saleNumber */}
