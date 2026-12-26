@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import StatusMessage from "../../system/StatusMessage";
+import AppShell from "../components/AppShell";
 import "./MainDashboard.css";
 import NotFound from "../../system/NotFound";
 import ProtectedRoute from "../../system/ProtectedRoute";
@@ -35,7 +36,7 @@ const SalesRegister = lazy(() => import("./SalesRegister"));
 
 const MainDashboard = () => {
   return(
-    <div className="MainDashboard">
+    <AppShell>
       <Suspense fallback={<StatusMessage type="loading">Loading…</StatusMessage>}>
         <Routes>
             <Route path="overview" element={<InventoryOverview />} />
@@ -79,7 +80,7 @@ const MainDashboard = () => {
           <Route path="*" element={<NotFound home="/owner/dashboard/overview" />} />
         </Routes>
       </Suspense>
-    </div>
+    </AppShell>
   )
 };
 

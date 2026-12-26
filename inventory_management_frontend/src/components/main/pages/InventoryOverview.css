@@ -10,14 +10,14 @@
   color: #2c3e50;
   margin-bottom: 25px;
   font-size: 28px;
-  border-bottom: 2px solid #3498db;
+  border-bottom: 2px solid var(--c-blue);
   padding-bottom: 10px;
 }
 
 .loading {
   text-align: center;
   padding: 30px;
-  color: #3498db;
+  color: var(--c-blue);
   font-size: 16px;
 }
 
@@ -44,12 +44,12 @@
 }
 
 .tab-button:hover {
-  color: #3498db;
+  color: var(--c-blue);
 }
 
 .tab-button.active {
-  color: #3498db;
-  border-bottom-color: #3498db;
+  color: var(--c-blue);
+  border-bottom-color: var(--c-blue);
 }
 
 /* Overview Section */
@@ -86,7 +86,7 @@
   font-weight: 600;
 }
 
-.bg-blue-500 { background-color: #3498db; }
+.bg-blue-500 { background-color: var(--c-blue); }
 .bg-orange-500 { background-color: #e67e22; }
 .bg-green-500 { background-color: #2ecc71; }
 .bg-purple-500 { background-color: #9b59b6; }
@@ -121,7 +121,7 @@
 
 .activity-type {
   font-size: 18px;
-  color: #3498db;
+  color: var(--c-blue);
 }
 
 .activity-type.transfer {
@@ -179,7 +179,7 @@
 
 .refresh-button {
   padding: 8px 15px;
-  background-color: #3498db;
+  background-color: var(--c-blue);
   color: white;
   border: none;
   border-radius: 4px;
@@ -240,7 +240,7 @@
 }
 
 .quantity-display .packs {
-  color: #3498db;
+  color: var(--c-blue);
   font-weight: 500;
 }
 
@@ -267,7 +267,7 @@
   padding: 8px;
   background-color: #f8f9fa;
   border-radius: 4px;
-  border-left: 3px solid #3498db;
+  border-left: 3px solid var(--c-blue);
 }
 
 .batch-header {
@@ -303,7 +303,7 @@
   padding: 5px 10px;
   background-color: #f5f5f5;
   border-radius: 4px;
-  color: #3498db;
+  color: var(--c-blue);
   text-decoration: none;
   font-size: 14px;
   transition: all 0.2s;
@@ -356,6 +356,6 @@
   
   .tab-button.active {
     border-bottom: none;
-    border-left-color: #3498db;
+    border-left-color: var(--c-blue);
   }
 }

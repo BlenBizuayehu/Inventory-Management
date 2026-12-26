@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import api from '../../../api';
-import './AllSalesPage.css'; // Create a corresponding CSS file for styling
-
 import { useMemo } from 'react';
+import api from '../../../api';
+import { amount } from '../../../utils/priceFormat';
 import './AllSalesPage.css';
 import SaleDetailExpandable from './SaleDetailExpandable';
 
@@ -78,7 +77,12 @@ function AllSalesPage() {
 
     return (
         <div className="all-sales-container">
-            <h2>All Sales Records</h2>
+            <div className="page-header">
+                <div>
+                    <h1>Sales history</h1>
+                    <p className="page-subtitle">Every recorded sale, grouped by month. Select a sale to see its items.</p>
+                </div>
+            </div>
             
             <form onSubmit={handleFilterSubmit} className="filter-form">
                 <div className="form-group">
@@ -116,7 +120,7 @@ function AllSalesPage() {
                                                 <span className="sale-date">{new Date(sale.createdAt).toLocaleDateString()}</span>
                                             </div>
                                             <div className="sale-amount">
-                                                <span>{currency} {sale.total.toFixed(2)}</span>
+                                                <span className="record-amount">{currency} {amount(sale.total)}</span>
                                                 <button className="details-btn">
                                                     {expandedSaleId === sale._id ? 'Hide Details' : 'Show Details'}
                                                 </button>

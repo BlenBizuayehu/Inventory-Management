@@ -1,0 +1,650 @@
+/* Dashboard design layer. Loaded with the app shell and scoped to .app-shell .app-main so it gives every
+   page the same type, controls, tables and spacing. Page stylesheets keep their layout
+   rules; the older colour, font and spacing choices they repeat are overridden here. */
+
+/* ---------- Page containers ---------- */
+.app-shell .app-main :is(.dashboard-page, .products-list-page, .placement-details, .page, .all-sales-container,
+  .sales-register-container, .shop-history-container, .store-history-container, .prices-list-container,
+  .settings-page, .shops-container, .stores-container, .user-shop-assignment-page, .profile-page-container,
+  .receivables-page, .receivables-container, .batch-placement, .MainDashboard) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  min-height: 0;
+  font-family: inherit;
+}
+
+/* ---------- Type ---------- */
+.app-shell .app-main { color: var(--c-ink); font-size: var(--fs-md); }
+.app-shell .app-main h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  border: none;
+  font-size: var(--fs-2xl);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+  text-align: left;
+  text-transform: none;
+  background: none;
+}
+.app-shell .app-main h1 > svg { flex: none; font-size: 0.8em; color: var(--c-faint); }
+.app-shell .app-main h2 { margin: 0 0 var(--s-3); font-size: var(--fs-lg); font-weight: 600; color: var(--c-ink); border: none; padding: 0; }
+.app-shell .app-main h3 { margin: 0 0 var(--s-2); font-size: var(--fs-md); font-weight: 600; color: var(--c-ink); }
+.app-shell .app-main p { color: inherit; }
+.app-shell .app-main small, .app-shell .app-main .sku { color: var(--c-muted); }
+.app-shell .app-main a { color: var(--c-blue); }
+
+/* Shared page header: title, optional description, actions on the right. */
+.app-shell .app-main .page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  border: none;
+  background: none;
+}
+.app-shell .app-main .page-header h1 { margin: 0; }
+.app-shell .app-main .page-subtitle { margin: var(--s-1) 0 0; color: var(--c-muted); font-size: var(--fs-md); }
+.app-shell .app-main .page-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* ---------- Form controls ---------- */
+.app-shell .app-main :is(input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"])), select, textarea) {
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid #cfd6df;
+  border-radius: 8px;
+  background-color: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  box-shadow: none;
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.app-shell .app-main textarea { min-height: 84px; resize: vertical; }
+.app-shell .app-main :is(input, select, textarea):hover:not(:disabled):not(:focus) { border-color: #b7c0cc; }
+.app-shell .app-main :is(input, select, textarea):focus { outline: none; border-color: var(--c-blue); box-shadow: var(--focus); }
+.app-shell .app-main :is(input, select, textarea):disabled { background: var(--c-surface-2); color: var(--c-muted); }
+.app-shell .app-main ::placeholder { color: var(--c-faint); }
+.app-shell .app-main input[type="file"] { font-size: var(--fs-sm); }
+.app-shell .app-main label { color: var(--c-ink-2); font-size: var(--fs-sm); font-weight: 500; }
+.app-shell .app-main input[type="checkbox"], .app-shell .app-main input[type="radio"] { accent-color: var(--c-red); width: 16px; height: 16px; }
+
+/* Inputs with a leading search icon keep room for it. */
+.app-shell .app-main :has(> .search-icon) { position: relative; }
+.app-shell .app-main :has(> .search-icon) > input { padding-left: 36px; }
+.app-shell .app-main .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--c-faint); pointer-events: none; z-index: 1; }
+
+/* Field stack and two-column form grid. */
+.app-shell .app-main .field, .app-shell .app-main .form-group { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.app-shell .app-main .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s-4); }
+
+/* ---------- Buttons ---------- */
+.app-shell .app-main :is(.btn, .btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .submit-button, .btn-save, .save-button, .save-btn,
+  .submit-btn, .submit-sale-btn, .confirm-btn, .new-invoice-btn, .add-product-btn, .btn-filter, .batch-placement-btn,
+  .back-button, .btn-back, .cancel-button, .cancel-btn, .btn-cancel, .refresh-button, .view-transfers-btn,
+  .view-invoices-btn, .view-all-sales-btn, .view-all-button, .details-btn, .btn-edit, .toggle-categories-btn,
+  .add-item-btn, .profile-page-btn, .btn-delete, .remove-item-btn, .remove-btn, .report-button),
+.app-shell .app-main form button[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+/* Primary: one per view, brand red. */
+.app-shell .app-main :is(.btn-primary, .submit-button, .btn-save, .save-button, .save-btn, .submit-btn, .submit-sale-btn, .confirm-btn,
+  .new-invoice-btn, .btn-filter, .batch-placement-btn),
+.app-shell .app-main form button[type="submit"] {
+  background: var(--c-red);
+  border-color: var(--c-red);
+  color: #fff;
+}
+.app-shell .app-main :is(.btn-primary, .submit-button, .btn-save, .save-button, .save-btn, .submit-btn, .submit-sale-btn, .confirm-btn,
+  .new-invoice-btn, .btn-filter, .batch-placement-btn):hover:not(:disabled),
+.app-shell .app-main form button[type="submit"]:hover:not(:disabled) {
+  background: var(--c-red-hover);
+  border-color: var(--c-red-hover);
+  color: #fff;
+}
+
+/* Secondary: outlined, neutral. */
+.app-shell .app-main :is(.btn, .btn-secondary, .back-button, .btn-back, .cancel-button, .cancel-btn, .btn-cancel, .refresh-button,
+  .view-transfers-btn, .view-invoices-btn, .view-all-sales-btn, .view-all-button, .details-btn, .btn-edit,
+  .toggle-categories-btn, .add-item-btn, .add-product-btn, .profile-page-btn, .report-button) {
+  background: var(--c-surface);
+  border-color: #cfd6df;
+  color: var(--c-ink);
+}
+.app-shell .app-main :is(.btn, .btn-secondary, .back-button, .btn-back, .cancel-button, .cancel-btn, .btn-cancel, .refresh-button,
+  .view-transfers-btn, .view-invoices-btn, .view-all-sales-btn, .view-all-button, .details-btn, .btn-edit,
+  .toggle-categories-btn, .add-item-btn, .add-product-btn, .profile-page-btn, .report-button):hover:not(:disabled) {
+  background: var(--c-surface-2);
+  border-color: #b7c0cc;
+  color: var(--c-ink);
+}
+
+/* Danger: quiet until hovered. */
+.app-shell .app-main :is(.btn-danger, .btn-delete, .remove-item-btn, .remove-btn) {
+  background: var(--c-surface);
+  border-color: #f1c9c5;
+  color: var(--c-danger);
+}
+.app-shell .app-main :is(.btn-danger, .btn-delete, .remove-item-btn, .remove-btn):hover:not(:disabled) {
+  background: var(--c-danger-soft);
+  border-color: var(--c-danger);
+}
+
+.app-shell .app-main .btn-ghost { background: transparent; color: var(--c-ink-2); }
+.app-shell .app-main .btn-ghost:hover { background: var(--c-line-soft); }
+
+.app-shell .app-main :is(button, a):focus-visible { outline: none; box-shadow: var(--focus); }
+.app-shell .app-main :is(button, .btn):disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Small icon buttons in table rows. */
+.app-shell .app-main :is(.edit-btn, .delete-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-ink-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.app-shell .app-main .edit-btn:hover { background: var(--c-blue-soft); color: var(--c-blue); }
+.app-shell .app-main .delete-btn { color: var(--c-muted); }
+.app-shell .app-main .delete-btn:hover { background: var(--c-danger-soft); color: var(--c-danger); }
+
+.app-shell .app-main .link-button { color: var(--c-blue); text-decoration: none; font-weight: 500; }
+.app-shell .app-main .link-button:hover { text-decoration: underline; }
+
+/* ---------- Tables ---------- */
+.app-shell .app-main table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  font-size: var(--fs-md);
+  box-shadow: none;
+  margin: 0;
+}
+.app-shell .app-main thead { background: none; }
+.app-shell .app-main th {
+  padding: 10px 14px;
+  background: var(--c-surface-2);
+  border: none;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+.app-shell .app-main td {
+  padding: 12px 14px;
+  border: none;
+  border-bottom: 1px solid var(--c-line-soft);
+  color: var(--c-ink);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+}
+.app-shell .app-main tbody tr:last-child td { border-bottom: none; }
+.app-shell .app-main tbody tr { background: transparent; transition: background-color var(--t-fast) var(--ease); }
+.app-shell .app-main tbody tr:nth-child(even) { background: transparent; }
+.app-shell .app-main tbody tr:hover { background: #f9fafc; }
+.app-shell .app-main tbody tr.selected-row { background: var(--c-blue-soft); }
+.app-shell .app-main :is(th, td).num { text-align: right; }
+.app-shell .app-main :is(.table-responsive, .data-table-wrap, .products-table-container, .inventory-table-container, .table-container) {
+  overflow-x: auto;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+}
+
+/* ---------- Tabs ---------- */
+.app-shell .app-main :is(.inventory-tabs, .tabs, .view-toggle) {
+  display: flex;
+  gap: var(--s-1);
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  border-bottom: 1px solid var(--c-line);
+  background: none;
+}
+.app-shell .app-main :is(.tab-button, .tab, .view-toggle > button) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0 0 -1px;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+  width: auto;
+  box-shadow: none;
+  transform: none;
+  text-transform: none;
+}
+.app-shell .app-main :is(.tab-button, .tab, .view-toggle > button):hover { color: var(--c-ink); background: none; }
+.app-shell .app-main :is(.tab-button, .tab, .view-toggle > button).active { color: var(--c-ink); border-bottom-color: var(--c-red); background: none; }
+
+/* ---------- Messages and chips ---------- */
+.app-shell .app-main :is(.alert, .error-message, .success-message, .inline-error, .inline-success, .alert-error, .alert-success) {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-4);
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  font-size: var(--fs-md);
+}
+.app-shell .app-main :is(.error-message, .inline-error, .alert-error) { background: var(--c-danger-soft); border-color: #f6cfcb; color: #8a1c13; }
+.app-shell .app-main :is(.success-message, .inline-success, .alert-success) { background: var(--c-green-soft); border-color: #c6e6d3; color: #165c35; }
+.app-shell .app-main .historical-note { border: 1px solid #f3d9ab; border-left: 3px solid var(--c-orange); background: var(--c-amber-soft); border-radius: var(--r-md); color: #6b3d00; }
+
+.app-shell .app-main .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--c-line-soft);
+  color: var(--c-ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-shell .app-main .chip.ok { background: var(--c-green-soft); color: var(--c-green); }
+.app-shell .app-main .chip.warn { background: var(--c-amber-soft); color: var(--c-amber); }
+.app-shell .app-main .chip.danger { background: var(--c-danger-soft); color: var(--c-danger); }
+.app-shell .app-main .chip.info { background: var(--c-blue-soft); color: var(--c-blue); }
+
+/* Panels: a plain white surface for grouped content. */
+.app-shell .app-main .panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+}
+.app-shell .app-main .panel + .panel { margin-top: var(--s-4); }
+
+.app-shell .app-main .muted { color: var(--c-muted); }
+.app-shell .app-main .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Pagination */
+.app-shell .app-main .pagination { gap: var(--s-3); margin: var(--s-4) 0 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.app-shell .app-main .pagination button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #cfd6df;
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* Toolbars: filters and search above a list. */
+.app-shell .app-main :is(.controls-bar, .filter-form, .search-filters) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.app-shell .app-main .filter-form { justify-content: flex-start; }
+.app-shell .app-main .filter-form .form-group { margin: 0; }
+.app-shell .app-main :is(.controls-bar, .search-filters) .view-toggle { margin: 0; flex: 1 1 auto; }
+.app-shell .app-main :is(.search-bar, .date-filter) { position: relative; display: flex; align-items: center; gap: var(--s-2); }
+.app-shell .app-main .search-bar input { width: 280px; max-width: 100%; }
+.app-shell .app-main .date-filter .filter-icon { display: none; }
+
+/* Record lists (sales, receivables, invoices): month headings over one bordered list each. */
+.app-shell .app-main :is(.month-group, .invoice-month-group) { margin: 0 0 var(--s-6); }
+.app-shell .app-main :is(.month-group > h3, .invoice-month-group > .month-header) {
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.app-shell .app-main :is(.month-items, .summary-view, .invoice-month-group) {
+  display: block;
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: none;
+}
+.app-shell .app-main .invoice-month-group { background: none; border: none; overflow: visible; }
+.app-shell .app-main .invoice-month-group > .invoice-card:first-of-type { border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); }
+.app-shell .app-main .invoice-month-group > .invoice-card:last-child { border-bottom-left-radius: var(--r-lg); border-bottom-right-radius: var(--r-lg); }
+.app-shell .app-main .invoice-card + .invoice-card { border-top: none; }
+.app-shell .app-main :is(.sale-item-wrapper, .credit-item-wrapper, .customer-summary-item, .invoice-card) {
+  margin: 0;
+  background: var(--c-surface);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.app-shell .app-main .invoice-card { border: 1px solid var(--c-line); }
+.app-shell .app-main :is(.sale-item-wrapper, .credit-item-wrapper, .customer-summary-item) + :is(.sale-item-wrapper, .credit-item-wrapper, .customer-summary-item) {
+  border-top: 1px solid var(--c-line-soft);
+}
+.app-shell .app-main :is(.sale-item, .credit-item, .summary-header, .invoice-summary, .credit-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin: 0;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease);
+}
+.app-shell .app-main :is(.sale-item, .credit-item, .summary-header, .invoice-summary, .credit-header):hover { background: var(--c-surface-2); transform: none; }
+.app-shell .app-main :is(.sale-info, .credit-info, .customer-info, .invoice-info) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  flex-direction: row;
+  gap: 4px var(--s-4);
+  min-width: 0;
+}
+.app-shell .app-main :is(.sale-number, .invoice-number) { color: var(--c-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; font-weight: 600; }
+.app-shell .app-main :is(.customer-name, .supplier-name) { color: var(--c-ink); font-weight: 600; }
+.app-shell .app-main :is(.sale-date, .credit-date, .credit-count, .invoice-date) { color: var(--c-muted); font-size: var(--fs-sm); }
+.app-shell .app-main :is(.sale-amount, .credit-amount, .customer-total, .invoice-meta) {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex: none;
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.app-shell .app-main :is(.record-amount, .invoice-total-amount) {
+  color: var(--c-ink);
+  font-size: var(--fs-md);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.app-shell .app-main .record-amount small { margin-right: 4px; color: var(--c-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.app-shell .app-main :is(.sale-amount, .credit-amount, .customer-total) .details-btn,
+.app-shell .app-main .invoice-status {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+.app-shell .app-main :is(.customer-credit-details, .sale-detail-expandable, .credit-detail-expandable, .invoice-details) {
+  margin: 0;
+  padding: var(--s-4) var(--s-5);
+  border-top: 1px solid var(--c-line-soft);
+  background: var(--c-surface-2);
+  box-shadow: none;
+  border-radius: 0;
+}
+.app-shell .app-main .credit-item-nested { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); margin: 0 0 var(--s-2); overflow: hidden; }
+
+/* Product pricing: the editable price list reads as a table. */
+.app-shell .app-main .current-pricing-container { padding: 0; background: none; border: none; box-shadow: none; }
+.app-shell .app-main .current-pricing-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin: 0 0 var(--s-4); }
+.app-shell .app-main .current-price-table { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); overflow: hidden; }
+.app-shell .app-main .price-table-header {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--c-surface-2);
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.app-shell .app-main .price-row { margin: 0; padding: 8px 16px; border: none; border-bottom: 1px solid var(--c-line-soft); align-items: center; }
+.app-shell .app-main .price-row:last-child { border-bottom: none; }
+.app-shell .app-main .price-row:hover { background: var(--c-surface-2); }
+.app-shell .app-main .price-row strong { font-weight: 600; }
+.app-shell .app-main .current-price { font-variant-numeric: tabular-nums; color: var(--c-ink-2); }
+.app-shell .app-main .price-input input { width: 120px; height: 34px; }
+.app-shell .app-main .currency-symbol { color: var(--c-muted); font-size: var(--fs-sm); margin-right: 6px; }
+
+/* Empty and loading states */
+.app-shell .app-main :is(.empty-state, .no-results, .loading-indicator, .loading, .loading-spinner) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-8) var(--s-5);
+  border: 1px dashed var(--c-line);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  color: var(--c-muted);
+  font-size: var(--fs-md);
+  text-align: center;
+}
+
+.app-shell .app-main .pagination-controls { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-3); margin: var(--s-4) 0 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.app-shell .app-main .pagination-controls button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #cfd6df;
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-shell .app-main .pagination-controls button:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 720px) {
+  .app-shell .app-main :is(.sale-item, .credit-item, .summary-header, .invoice-summary) { flex-direction: column; align-items: flex-start; gap: var(--s-2); }
+  .app-shell .app-main .search-bar, .app-shell .app-main .search-bar input { width: 100%; }
+  .app-shell .app-main h1 { font-size: var(--fs-xl); margin-bottom: var(--s-4); }
+  .app-shell .app-main th, .app-shell .app-main td { padding: 10px; }
+}
+
+/* Sales register: choose a shop before selling. */
+.app-shell .app-main .shop-selection { max-width: 720px; margin: 0; box-shadow: none; }
+.app-shell .app-main .shop-choice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-3); }
+.app-shell .app-main .shop-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 14px 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.app-shell .app-main .shop-choice:hover { border-color: var(--c-red); background: var(--c-red-soft); }
+.app-shell .app-main .shop-choice:focus-visible { outline: none; box-shadow: var(--focus); }
+.app-shell .app-main .shop-choice > svg { flex: none; color: var(--c-red); font-size: 18px; }
+.app-shell .app-main .shop-choice span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.app-shell .app-main .shop-choice small { color: var(--c-muted); font-size: var(--fs-sm); }
+
+/* Long data-entry forms (invoice, transfer, suppliers): one bordered surface, left-aligned. */
+.app-shell .app-main :is(.transfer-form, .entry-form, .supplier-form, .settings-form) {
+  max-width: 980px;
+  margin: 0;
+  padding: var(--s-6);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  box-shadow: none;
+}
+.app-shell .app-main :is(.transfer-form, .entry-form) .form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s-4);
+  margin: 0 0 var(--s-4);
+}
+.app-shell .app-main :is(.transfer-form, .entry-form) .form-row .form-group { margin: 0; }
+.app-shell .app-main :is(.product-selection, .product-list, .item-row, .invoice-item) {
+  margin: var(--s-5) 0 0;
+  padding: var(--s-4);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-line-soft);
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+.app-shell .app-main :is(.product-selection, .product-list) h4 { margin: 0 0 var(--s-3); font-size: var(--fs-sm); font-weight: 700; color: var(--c-ink-2); }
+.app-shell .app-main .invoice-totals {
+  max-width: 360px;
+  margin: var(--s-5) 0 0 auto;
+  padding: var(--s-4);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-line-soft);
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+.app-shell .app-main .invoice-totals .total-row { display: flex; justify-content: space-between; gap: var(--s-4); padding: 4px 0; font-variant-numeric: tabular-nums; color: var(--c-ink-2); border: none; }
+.app-shell .app-main .invoice-totals .grand-total { margin-top: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--c-line); color: var(--c-ink); font-weight: 700; font-size: var(--fs-lg); }
+.app-shell .app-main .form-actions { display: flex; justify-content: flex-end; gap: var(--s-2); margin: var(--s-5) 0 0; padding: var(--s-4) 0 0; border-top: 1px solid var(--c-line-soft); }
+
+/* Disabled buttons fade rather than change colour. */
+.app-shell .app-main button:disabled { opacity: 0.55; cursor: not-allowed; }
+.app-shell .app-main .product-selection .form-row { align-items: end; }
+.app-shell .app-main .product-selection .add-product-btn { align-self: end; height: 38px; margin: 0; }
+
+/* Segmented pack / piece switch. */
+.app-shell .app-main .unit-toggle, .app-shell .app-main :has(> .toggle-btn) { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid #cfd6df; border-radius: 8px; background: var(--c-surface-2); }
+.app-shell .app-main .toggle-btn { min-height: 32px; padding: 0 14px; border: none; border-radius: 6px; background: transparent; color: var(--c-muted); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.app-shell .app-main .toggle-btn.active { background: var(--c-surface); color: var(--c-ink); box-shadow: 0 1px 2px rgba(23, 33, 46, 0.12); }
+
+/* Stores and shops: tab content sits on the page; locations are a simple grid of plain tiles. */
+.app-shell .app-main .tab-content { padding: 0; background: none; border: none; box-shadow: none; }
+.app-shell .app-main :is(.store-items, .shop-items) { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-4); }
+.app-shell .app-main :is(.store-item, .shop-item) {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin: 0;
+  padding: var(--s-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  box-shadow: none;
+  transform: none;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.app-shell .app-main :is(.store-item, .shop-item):hover { border-color: #c4ccd6; transform: none; box-shadow: none; }
+.app-shell .app-main :is(.store-info, .shop-info) { cursor: pointer; }
+.app-shell .app-main :is(.store-info, .shop-info) h3 { margin: 0 0 var(--s-2); font-size: var(--fs-lg); }
+.app-shell .app-main :is(.store-info, .shop-info) p { margin: 2px 0; color: var(--c-ink-2); font-size: var(--fs-sm); font-style: normal; }
+.app-shell .app-main :is(.store-info, .shop-info) .created-date { color: var(--c-muted); }
+.app-shell .app-main :is(.store-actions, .shop-actions) { display: flex; flex-direction: row; gap: var(--s-2); justify-content: flex-start; }
+.app-shell .app-main :is(.store-actions, .shop-actions) button { min-height: 32px; padding: 0 12px; font-size: var(--fs-sm); }
+.app-shell .app-main :is(.store-form, .shop-form, .store-detail, .shop-detail, .settings-page form, .form-container, .add-user-modal) {
+  max-width: 720px;
+  margin: 0;
+  padding: var(--s-6);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  box-shadow: none;
+}
+.app-shell .app-main .settings-page form { max-width: 640px; }
+.app-shell .app-main .settings-page .form-group, .app-shell .app-main :is(.store-form, .shop-form) .form-group { margin: 0 0 var(--s-4); }
+.app-shell .app-main .settings-page form :is(.form-actions, .button-group) { justify-content: flex-end; }
+.app-shell .app-main .settings-page form :is(.form-actions, .button-group) button { flex: none; width: auto; }
+
+/* Suppliers: the add form uses two columns on wide screens. */
+.app-shell .app-main .form-container { max-width: 980px; margin-bottom: var(--s-6); }
+.app-shell .app-main .form-container form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-4); }
+.app-shell .app-main .form-container form > :is(.form-group:has(textarea), .form-actions, button, .button-group) { grid-column: 1 / -1; }
+.app-shell .app-main .form-container form > button { justify-self: start; }
+@media (max-width: 720px) {
+  .app-shell .app-main .form-container form { grid-template-columns: 1fr; }
+}
+
+/* `.btn btn-primary` combinations: primary wins over the outlined base. */
+.app-shell .app-main .btn.btn-primary { background: var(--c-red); border-color: var(--c-red); color: #fff; }
+.app-shell .app-main .btn.btn-primary:hover:not(:disabled) { background: var(--c-red-hover); border-color: var(--c-red-hover); color: #fff; }
+
+/* Date fields with a leading calendar icon (reports). */
+.app-shell .app-main .date-input { position: relative; display: flex; align-items: center; }
+.app-shell .app-main .date-input .calendar-icon { position: absolute; left: 12px; color: var(--c-faint); pointer-events: none; }
+.app-shell .app-main .date-input > input { padding-left: 34px; min-width: 170px; }
+
+/* Phones: tabs scroll sideways instead of stacking. */
+@media (max-width: 720px) {
+  .app-shell .app-main :is(.inventory-tabs, .tabs, .view-toggle) { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .app-shell .app-main :is(.tab-button, .tab, .view-toggle > button) { white-space: nowrap; }
+}

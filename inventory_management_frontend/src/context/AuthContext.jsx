@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import api from "../api";
 import { clearSession, currentToken } from "../utils/session";
+import { DEMO_FLAG_KEY } from "../utils/demo";
 
 export const AuthContext = createContext({ currentUser: null, loading: false });
 
@@ -45,7 +46,10 @@ export const AuthProvider = ({ children }) => {
     refresh();
   }, [refresh]);
 
-  const login = useCallback((token, user) => {
+  // `demo` marks a live-demo session: API calls then go to the demo backend (utils/demo.js).
+  const login = useCallback((token, user, { demo = false } = {}) => {
+    clearSession();
+    if (demo) localStorage.setItem(DEMO_FLAG_KEY, "1");
     localStorage.setItem("token", token);
     if (user) localStorage.setItem("user", JSON.stringify(user));
     setCurrentUser(user || null);

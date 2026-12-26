@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../../../api"; // make sure path is correct
 import { useAuth } from "../../../context/AuthContext";
 import "./Login.css";
@@ -44,7 +44,9 @@ function Login() {
   return (
     <div className="login-page">
       <div className="login-box">
-        <h2>Login</h2>
+        <img className="login-logo" src="/total-logo.png" alt="" />
+        <h1>Sign in</h1>
+        <p className="login-subtitle">Birhane Teferi stock and sales system. Use the account your administrator gave you.</p>
 
         {error && <div className="error-message">{error}</div>}
         {success && <div className="success-message">{success}</div>}
@@ -75,9 +77,14 @@ function Login() {
           </div>
 
           <button type="submit" className="btn-submit" disabled={isLoading}>
-            {isLoading ? "Logging in..." : "Login"}
+            {isLoading ? "Signing in..." : "Sign in"}
           </button>
         </form>
+        <p className="login-foot">
+          Visiting? <Link to="/demo">Try the live demo</Link> (no account needed)
+          <span aria-hidden="true"> · </span>
+          <Link to="/">Back to the website</Link>
+        </p>
       </div>
     </div>
   );

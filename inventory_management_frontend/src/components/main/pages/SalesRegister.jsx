@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FaBarcode, FaHistory, FaInfoCircle, FaSave, FaSearch, FaShoppingCart, FaSpinner, FaTimes } from 'react-icons/fa';
+import { FaBarcode, FaHistory, FaInfoCircle, FaSave, FaSearch, FaShoppingCart, FaSpinner, FaStore, FaTimes } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import api, { errorMessage } from '../../../api';
 import './SalesRegister.css';
@@ -286,33 +286,45 @@ const SalesRegister = () => {
   if (!shopId && shops.length > 1) {
 
     return (
-      <div className="shop-selection">
-        <h2>Select Shop</h2>
-        <select
-          value={shopId || ''}
-          onChange={(e) => setShopId(e.target.value)}
-          className="shop-select"
-        >
-          <option value="">Select a shop</option>
-          {shops.map(shop => (
-            <option key={shop._id} value={shop._id}>
-              {shop.name} ({shop.location})
-            </option>
-          ))}
-        </select>
+      <div className="sales-register-container">
+        <div className="page-header">
+          <div>
+            <h1><FaShoppingCart /> Register a sale</h1>
+            <p className="page-subtitle">Choose the shop the sale is made from. Stock is taken from that shop.</p>
+          </div>
+          <div className="page-actions">
+            <Link to="/owner/dashboard/sales/all" className="btn">Sales history</Link>
+          </div>
+        </div>
+        <div className="shop-selection panel">
+          <h2>Which shop?</h2>
+          <div className="shop-choice-list">
+            {shops.map(shop => (
+              <button key={shop._id} type="button" className="shop-choice" onClick={() => setShopId(shop._id)}>
+                <FaStore aria-hidden="true" />
+                <span>
+                  <strong>{shop.name}</strong>
+                  {shop.location && <small>{shop.location}</small>}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="sales-register-container">
-      <h2 className="sales-register-title">
-        <FaShoppingCart /> Register Sale
-      </h2>
-
-      <Link to="/owner/dashboard/sales/all" className="view-all-sales-btn">
-                View All Sales
-            </Link>
+      <div className="page-header">
+        <div>
+          <h1 className="sales-register-title"><FaShoppingCart /> Register a sale</h1>
+          <p className="page-subtitle">Add the items sold, then choose how the customer pays.</p>
+        </div>
+        <div className="page-actions">
+          <Link to="/owner/dashboard/sales/all" className="btn">Sales history</Link>
+        </div>
+      </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}

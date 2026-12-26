@@ -1,0 +1,87 @@
+/* Design tokens: the single source for colour, type, spacing, radius and elevation.
+   Brand: TotalEnergies red for primary actions and alerts, navy ink for text, orange as a
+   sparing accent. Everything else is neutral. */
+:root {
+  /* Neutrals */
+  --c-ink: #17212e;
+  --c-ink-2: #3a4757;
+  --c-muted: #667385;
+  --c-faint: #8d98a7;
+  --c-line: #e2e6ec;
+  --c-line-soft: #eef1f5;
+  --c-bg: #f4f6f9;
+  --c-surface: #ffffff;
+  --c-surface-2: #f8f9fb;
+
+  /* Brand */
+  --c-red: #d7262d;
+  --c-red-hover: #b81f25;
+  --c-red-soft: #fdeeee;
+  --c-orange: #ee7d1d;
+  --c-orange-soft: #fff3e6;
+  --c-navy: #1d2b3c;
+  --c-navy-2: #26374b;
+
+  /* Data and status */
+  --c-blue: #2463a6;
+  --c-blue-soft: #eaf2fb;
+  --c-green: #1d8048;
+  --c-green-soft: #e8f5ee;
+  --c-amber: #a85d00;
+  --c-amber-soft: #fff4e2;
+  --c-danger: #b42318;
+  --c-danger-soft: #fef0ef;
+
+  /* Type */
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --fs-3xl: 30px;
+  --lh: 1.5;
+
+  /* Space (4px steps) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+
+  /* Shape and elevation */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 6px 20px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 16px 40px rgba(16, 24, 40, 0.16);
+  --focus: 0 0 0 3px rgba(36, 99, 166, 0.28);
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-fast: 120ms;
+  --t-med: 200ms;
+
+  --sidebar-w: 248px;
+  --topbar-h: 60px;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh);
+  color: var(--c-ink);
+  background: var(--c-surface);
+  -webkit-font-smoothing: antialiased;
+}
+*, *::before, *::after { box-sizing: border-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}

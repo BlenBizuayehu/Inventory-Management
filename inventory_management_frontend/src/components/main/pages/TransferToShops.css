@@ -116,7 +116,7 @@
 }
 
 .add-product-button {
-  background: #3498db;
+  background: var(--c-blue);
   color: white;
   border: none;
   padding: 10px 15px;

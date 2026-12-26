@@ -18,11 +18,12 @@ const SalesTrendChart = ({ days, currency, formatMoney }) => {
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
   const slot = plotW / days.length;
-  const barW = Math.max(4, Math.min(28, slot - 6));
+  const barW = Math.max(4, Math.min(22, slot * 0.58));
   const y = (v) => PAD.top + plotH - (v / max) * plotH;
   const ticks = [0, max / 2, max];
   const total = days.reduce((s, d) => s + d.total, 0);
   const hovered = active !== null ? days[active] : null;
+  const average = days.length ? total / days.length : 0;
 
   return (
     <div className="trend-chart">
@@ -82,6 +83,12 @@ const SalesTrendChart = ({ days, currency, formatMoney }) => {
               );
             })}
             <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top + plotH} y2={PAD.top + plotH} className="trend-baseline" />
+            {average > 0 && (
+              <g className="trend-average">
+                <line x1={PAD.left} x2={W - PAD.right} y1={y(average)} y2={y(average)} />
+                <text x={W - PAD.right} y={y(average) - 6} textAnchor="end">Average {formatMoney(average, true)}</text>
+              </g>
+            )}
           </svg>
           {hovered && (
             <div

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { FaCalendarAlt, FaEdit, FaFileInvoice, FaSearch, FaSyncAlt, FaTrash } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../api';
+import { amount } from '../../../utils/priceFormat';
+import { useCurrency } from '../../../utils/currency';
 
 import './InvoicesPage.css';
 
@@ -12,19 +14,16 @@ const InvoicesPage = () => {
   const [filterDate, setFilterDate] = useState('');
   const [expandedInvoice, setExpandedInvoice] = useState(null);
   const vatRate = 0.15;
+  const currency = useCurrency();
   const navigate = useNavigate();
 
   
   useEffect(() => {
     const fetchInvoices = async () => {
       try {
-        const response = await api.get('/invoices', {
-  headers: {
-    'Cache-Control': 'no-cache',
-    'Pragma': 'no-cache',
-    'Expires': '0'
-  }
-});
+        // No custom cache headers: the API's CORS policy only allows Content-Type and
+        // Authorization, so extra headers make the browser block the request.
+        const response = await api.get('/invoices');
 
         setInvoices(response.data.data);
         setLoading(false);
@@ -49,9 +48,9 @@ const InvoicesPage = () => {
     const total = subtotal + vatAmount;
     
     return {
-      subtotal: subtotal.toFixed(2),
-      vatAmount: vatAmount.toFixed(2),
-      total: total.toFixed(2)
+      subtotal: amount(subtotal),
+      vatAmount: amount(vatAmount),
+      total: amount(total)
     };
   };
 
@@ -123,9 +122,12 @@ const calculateItemTotals = (item) => {
   return (
     <div className="dashboard-page invoices-page">
       <div className="page-header">
-        <h1 className="page-title">
-          <FaFileInvoice /> Invoices
-        </h1>
+        <div>
+          <h1 className="page-title">
+            <FaFileInvoice /> Purchase invoices
+          </h1>
+          <p className="page-subtitle">Stock bought from suppliers. Open an invoice to see its lines and place its stock.</p>
+        </div>
         <Link to="/owner/dashboard/invoices/new" className="new-invoice-btn">
           Create New Invoice
         </Link>
@@ -197,7 +199,7 @@ const calculateItemTotals = (item) => {
                           {new Date(invoice.invoiceDate).toLocaleDateString()}
                         </span>
                         <span className="invoice-total-amount">
-                          Br {total}
+                          {currency} {total}
                         </span>
                         <span className={`invoice-status ${expandedInvoice === invoice._id ? 'open' : ''}`}>
                           {expandedInvoice === invoice._id ? 'Hide Details' : 'Show Details'}
@@ -269,16 +271,16 @@ const calculateItemTotals = (item) => {
                                   {item.unitMode === 'pack' ? 'Pack' : 'Piece'}
                                 </div>
                                 <div className="table-cell">
-                                  Br {Number(item.buyPrice).toFixed(2)}
+                                  {currency} {amount(item.buyPrice)}
                                 </div>
                                 <div className="table-cell">
                                   {formatQuantityDisplay(item)}
                                 </div>
                                 <div className="table-cell">
-                                  Br {itemTotal.toFixed(2)}
+                                  {currency} {amount(itemTotal)}
                                 </div>
                                 <div className="table-cell">
-                                  Br {itemTotalWithVat.toFixed(2)}
+                                  {currency} {amount(itemTotalWithVat)}
                                 </div>
                               </div>
                             );
@@ -288,15 +290,15 @@ const calculateItemTotals = (item) => {
                         <div className="invoice-totals">
                           <div className="total-row">
                             <span className="total-label">Subtotal:</span>
-                            <span className="total-amount">Br {subtotal}</span>
+                            <span className="total-amount">{currency} {subtotal}</span>
                           </div>
                           <div className="total-row">
                             <span className="total-label">VAT ({vatRate * 100}%):</span>
-                            <span className="total-amount">Br {vatAmount}</span>
+                            <span className="total-amount">{currency} {vatAmount}</span>
                           </div>
                           <div className="total-row grand-total">
                             <span className="total-label">Total:</span>
-                            <span className="total-amount">Br {total}</span>
+                            <span className="total-amount">{currency} {total}</span>
                           </div>
                         </div>
                       </div>

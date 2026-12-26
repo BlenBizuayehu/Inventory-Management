@@ -59,7 +59,7 @@ export const PackageArt = ({ name, category }) => {
       <Shape shape={pkg.shape} tone={pkg.tone} />
       <rect x="32" y={labelY} width="56" height="36" rx="3" fill="#fff" opacity="0.95" />
       <rect x="32" y={labelY} width="56" height="5" rx="2" fill="#e74c3c" />
-      <text x="60" y={labelY + 17} textAnchor="middle" className="package-line">{line}</text>
+      <text x="60" y={labelY + 17} textAnchor="middle" className="package-line" {...(line.length > 11 ? { textLength: 50, lengthAdjust: "spacingAndGlyphs" } : {})}>{line}</text>
       {grade && <text x="60" y={labelY + 30} textAnchor="middle" className="package-grade">{grade}</text>}
     </svg>
   );

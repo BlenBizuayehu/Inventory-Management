@@ -21,7 +21,7 @@ export const tokenExpired = (token, now = Date.now()) => {
 };
 
 export const clearSession = () => {
-  ['token', 'user', 'userRole'].forEach((key) => localStorage.removeItem(key));
+  ['token', 'user', 'userRole', 'demoSession'].forEach((key) => localStorage.removeItem(key));
 };
 
 // The stored token, or null. An expired token is removed together with the stored user.

@@ -151,7 +151,12 @@ const SettingsPage = () => {
 
   return (
     <div className="settings-page">
-      <h1>System Settings</h1>
+      <div className="page-header">
+        <div>
+          <h1>Settings</h1>
+          <p className="page-subtitle">Tax, currency and discount rules used across the system.</p>
+        </div>
+      </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}

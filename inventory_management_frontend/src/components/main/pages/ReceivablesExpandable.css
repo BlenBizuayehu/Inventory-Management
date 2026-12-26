@@ -4,7 +4,7 @@
 .view-toggle button { padding: 0.5rem 1rem; border: 1px solid #ccc; background-color: #fff; cursor: pointer; }
 .view-toggle button:first-child { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
 .view-toggle button:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-left: none; }
-.view-toggle button.active { background-color: #007bff; color: white; border-color: #007bff; }
+.view-toggle button.active { background-color: var(--c-blue); color: white; border-color: var(--c-blue); }
 .search-bar input { padding: 0.6rem 1rem; width: 280px; border: 1px solid #ccc; border-radius: 4px; }
 
 
@@ -52,6 +52,6 @@
 .month-group h3 { border-bottom: 2px solid #f0f0f0; padding-bottom: 0.5rem; margin-bottom: 1rem; }
 .credit-item-wrapper { border: 1px solid #e0e0e0; border-radius: 5px; margin-bottom: 0.5rem; }
 .credit-item { display: flex; justify-content: space-between; align-items: center; padding: 1rem; cursor: pointer; }
-.credit-item-wrapper:hover { border-color: #007bff; }
+.credit-item-wrapper:hover { border-color: var(--c-blue); }
 .credit-info .sale-number { font-weight: bold; color: #555; }
-.credit-amount .details-btn { padding: 0.5rem 1rem; background-color: #007bff; color: white; border: none; border-radius: 4px; }
+.credit-amount .details-btn { padding: 0.5rem 1rem; background-color: var(--c-blue); color: white; border: none; border-radius: 4px; }

@@ -35,7 +35,7 @@ export const labelFor = (name = '') => {
   }
   const words = rest.split(' ');
   const line = words.slice(0, 3).join(' ') || clean;
-  return { line: line.length > 18 ? `${line.slice(0, 17)}…` : line, grade };
+  return { line: line.length > 16 ? `${line.slice(0, 15)}…` : line, grade };
 };
 
 // Resolves a stored image name to a URL; null when there is nothing usable to show.

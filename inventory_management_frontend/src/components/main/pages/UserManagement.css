@@ -33,7 +33,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 1.5rem;
-    background-color: #3498db;
+    background-color: var(--c-blue);
     color: white;
     border: none;
     border-radius: 8px;
@@ -116,7 +116,7 @@
 .role-icon { font-size: 1.2rem; }
 .role-icon.owner { color: #e67e22; }
 .role-icon.admin { color: #9b59b6; }
-.role-icon.staff { color: #3498db; }
+.role-icon.staff { color: var(--c-blue); }
 .role-text { text-transform: capitalize; }
 
 .actions {
@@ -129,7 +129,7 @@
     width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
     transition: background-color 0.2s, color 0.2s;
 }
-.edit-btn:hover { background-color: rgba(52, 152, 219, 0.1); color: #3498db; }
+.edit-btn:hover { background-color: rgba(52, 152, 219, 0.1); color: var(--c-blue); }
 .delete-btn:hover { background-color: rgba(231, 76, 60, 0.1); color: #e74c3c; }
 
 /* --- Expanded Details Row Styling --- */

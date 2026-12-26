@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { FaHistory, FaSave, FaSearch, FaSpinner } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { amount } from '../../utils/priceFormat';
+import { useCurrency } from '../../utils/currency';
 import './ProductPrice.css';
 
 const ProductPrice = () => {
@@ -17,6 +19,7 @@ const ProductPrice = () => {
   });
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const currency = useCurrency();
 
   // Debounce search input
   useEffect(() => {
@@ -97,16 +100,24 @@ const ProductPrice = () => {
 
   return (
     <div className="dashboard-page">
-      <h1 className="page-title">Product Pricing</h1>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Product pricing</h1>
+          <p className="page-subtitle">
+            Update the current selling price for any product. Each change is kept in the price history.
+          </p>
+        </div>
+        <div className="page-actions">
+          <Link to="/owner/dashboard/prices/history" className="btn">
+            <FaHistory /> Price history
+          </Link>
+        </div>
+      </div>
       
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
       <div className="current-pricing-container">
-        <p className="page-subtitle">
-          Update the current selling price for any product. This will create a new price history record.
-        </p>
-        
         <div className="current-pricing-header">
           <div className="search-container">
             <FaSearch className="search-icon" />
@@ -155,10 +166,10 @@ const ProductPrice = () => {
                   </div>
                   <span className="sku">{product.sku || 'N/A'}</span>
                   <span className="current-price">
-                    ${product.currentSellPrice?.toFixed(2) || '0.00'}
+                    {product.currentSellPrice ? `${currency} ${amount(product.currentSellPrice)}` : 'Not set'}
                   </span>
                   <div className="price-input">
-                    <span className="currency-symbol">$</span>
+                    <span className="currency-symbol">{currency}</span>
                     <input
                       type="number"
                       value={currentPrices[product._id] || ''}
@@ -191,9 +202,6 @@ const ProductPrice = () => {
         )}
       </div>
 
-      <Link to="/owner/dashboard/prices/history" className="view-history-link">
-        <FaHistory /> View Price History
-      </Link>
     </div>
   );
 };

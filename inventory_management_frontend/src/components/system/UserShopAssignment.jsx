@@ -10,7 +10,7 @@ const UserShopAssignmentPage = () => {
   const [assignments, setAssignments] = useState([]);
   const [users, setUsers] = useState([]);
   const [shops, setShops] = useState([]);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
@@ -146,14 +146,10 @@ const UserShopAssignmentPage = () => {
   return (
     <div className="user-shop-assignment-page">
       <div className="page-header">
-        <h2>
-          <FaStore /> Shop Staff Management
-          {currentUser && (
-            <span className="current-user">
-              Logged in as: {currentUser.username} ({currentUser.role})
-            </span>
-          )}
-        </h2>
+        <div>
+          <h1><FaStore /> Shop assignments</h1>
+          <p className="page-subtitle">Choose which staff work at each shop. Staff only see the shops they are assigned to.</p>
+        </div>
       </div>
 
       {error && (

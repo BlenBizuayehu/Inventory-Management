@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import Navbar from '../components/main/components/Navbar';
+import { SidebarNav } from '../components/main/components/AppShell';
+import { navItemFor } from '../navigation';
 import PermissionWrapper from '../components/system/PermissionWrapper';
 import ProtectedRoute from '../components/system/ProtectedRoute';
 import { AuthContext } from '../context/AuthContext';
@@ -60,18 +61,28 @@ describe('ProtectedRoute', () => {
 
 describe('navigation', () => {
   it('shows a cashier only the pages they can use', () => {
-    localStorage.setItem('token', 't');
-    withUser(cashier, <Navbar />);
+    withUser(cashier, <SidebarNav />);
     const labels = screen.getAllByRole('link').map((a) => a.textContent);
-    expect(labels).toEqual(['Inventory', 'Products', 'Sales', 'Customers']);
+    expect(labels).toEqual(['Dashboard', 'Products', 'Shops', 'Sales', 'Customers', 'Settings']);
   });
 
   it('shows an owner every page', () => {
-    localStorage.setItem('token', 't');
-    withUser(owner, <Navbar />);
-    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(
-      ['Inventory', 'Products', 'Purchases', 'Transfers', 'Sales', 'Customers', 'Users', 'Reports'],
-    );
+    withUser(owner, <SidebarNav />);
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Dashboard', 'Products', 'Prices', 'Purchases', 'Transfers', 'Stores', 'Shops', 'Sales', 'Customers',
+      'Receivables', 'Reports', 'Suppliers', 'Users', 'Shop assignments', 'Settings',
+    ]);
+  });
+
+  it('marks the section a page belongs to', () => {
+    withUser(owner, <SidebarNav />, '/owner/dashboard/invoices/new');
+    expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Purchases');
+    expect(navItemFor('/owner/dashboard/sales/all').label).toBe('Sales');
+    expect(navItemFor('/owner/dashboard/transfers/history/1').label).toBe('Transfers');
+    expect(navItemFor('/owner/dashboard/allproducts').label).toBe('Products');
+    expect(navItemFor('/owner/dashboard/prices/list').label).toBe('Prices');
+    expect(navItemFor('/owner/dashboard/batch-placement/9').label).toBe('Purchases');
+    expect(navItemFor('/owner/dashboard/profile')).toBeNull();
   });
 
   it('PermissionWrapper hides actions without the permission', () => {

@@ -171,9 +171,12 @@ const UserManagement = () => {
   return (
     <div className="dashboard-page">
       <div className="page-header">
-        <h1 className="page-title">User Management</h1>
+        <div>
+          <h1 className="page-title">Users</h1>
+          <p className="page-subtitle">People who can sign in, their roles and what they can see.</p>
+        </div>
         {hasPermission('userManagement.create') && (
-          <button className="action-button" onClick={() => setShowAddModal(true)}>
+          <button className="btn-primary" onClick={() => setShowAddModal(true)}>
             <FaUserPlus /> Add User
           </button>
         )}

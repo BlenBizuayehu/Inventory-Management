@@ -1,59 +1,61 @@
-import './AboutPage.css';
+import { FaArrowRight } from 'react-icons/fa';
+import { Link } from 'react-router-dom';
+import RangeGrid from '../../site/RangeGrid';
+import Reveal from '../../site/Reveal';
+import SiteFooter from '../../site/SiteFooter';
 
+import { CATALOGUE_SOURCE, CATEGORIES, PRODUCTS } from '../../../utils/publicCatalogue';
+import '../../site/site.css';
+
+// About the business. Only verified facts: what we sell and who it is for.
 function AboutPage() {
   return (
-    <div className="about-page">
-      <section className="about-hero">
-        <h1>About Us</h1>
-        <p>Crafting quality experiences through trusted partnerships and exceptional products.</p>
-      </section>
+    <div className="lp-site">
+      <header className="lp-page-head">
+        <div className="lp-container">
+          <ol className="lp-crumbs">
+            <li><Link to="/">Home</Link></li>
+            <li aria-current="page">About us</li>
+          </ol>
+          <h1>About Birhane Teferi</h1>
+          <p>We supply TotalEnergies lubricants to drivers, fleets and industrial customers in Ethiopia.</p>
+        </div>
+      </header>
 
-      <section className="about-section">
-        <h2>About Total Product</h2>
-        <p>
-          Total Product is a global leader in innovative consumer goods, known for their dedication to quality,
-          sustainability, and cutting-edge design. Their commitment to excellence aligns perfectly with our values,
-          making them an ideal brand to work with.
-        </p>
-      </section>
-
-      <section className="about-section">
-        <h2>Our Partnership</h2>
-        <p>
-          Our collaboration with Total Product is built on trust and shared vision. Together, we bring their top-tier
-          offerings directly to our customers with transparency, efficiency, and heart. We work closely to ensure that
-          every product we carry meets the highest standards of quality and performance.
-        </p>
-      </section>
-
-      <section className="our-team">
-        <h2>Our Team</h2>
-        <p>
-            
-        </p>
-        <div className="team-members">
-          <div className="team-member">
-            <img src="/team1.jpg" alt="Team Member 1" />
-            <h3>Birhane Teferi</h3>
-            <p>Founder & CEO</p>
-          </div>
-          <div className="team-member">
-            <img src="/team2.jpg" alt="Team Member 2" />
-            <h3>Sara Mekonnen</h3>
-            <p>Sales Manager</p>
-          </div>
+      <section className="lp-section">
+        <div className="lp-container lp-about">
+          <Reveal className="lp-about-copy">
+            <p className="lp-eyebrow">What we do</p>
+            <h2>The right lubricant for every application</h2>
+            <p>
+              Our range covers {PRODUCTS.length} products in {CATEGORIES.length} categories, from engine oils for
+              everyday cars to hydraulic and gear oils for industrial machinery. Product names match the{' '}
+              <a href={CATALOGUE_SOURCE} target="_blank" rel="noopener noreferrer">official TotalEnergies Ethiopia lubricants catalogue</a>.
+            </p>
+            <p>
+              Come and see us to find the product your vehicle or equipment needs. Bring the manufacturer&apos;s
+              recommendation if you have it, and we will help you match it.
+            </p>
+            <Link to="/products" className="lp-btn lp-btn-primary">Browse the catalogue <FaArrowRight aria-hidden="true" /></Link>
+          </Reveal>
+          <Reveal className="lp-about-photos" delay={100}>
+            <img src="/shop1.jpg" alt="Inside one of our shops, shelves stocked with TotalEnergies lubricants" width="640" height="640" loading="lazy" />
+            <img src="/shop2.jpg" alt="TotalEnergies lubricants displayed in one of our shops" width="640" height="640" loading="lazy" />
+          </Reveal>
         </div>
       </section>
 
-      <section className="about-section">
-        <h2>About Our Shop</h2>
-        <p>
-          At our shop, we aim to deliver more than just products—we provide a curated experience. From our carefully
-          selected inventory to our responsive customer service, everything we do is driven by our mission to inspire,
-          empower, and satisfy every customer. Whether you’re discovering your new favorite product or coming back for
-          something you trust, we're here for the long haul.
-        </p>
+      <section className="lp-section lp-section-alt">
+        <div className="lp-container">
+          <Reveal className="lp-section-head">
+            <p className="lp-eyebrow">Our ranges</p>
+            <h2>Six product families</h2>
+          </Reveal>
+          <RangeGrid />
+        </div>
       </section>
+
+      <SiteFooter />
     </div>
   );
 }

@@ -187,8 +187,8 @@ const DashboardHome = () => {
         </div>
         {actions.length > 0 && (
           <nav className="dash-actions" aria-label="Quick actions">
-            {actions.map((a) => (
-              <Link key={a.to} to={a.to} className="dash-action">
+            {actions.map((a, i) => (
+              <Link key={a.to} to={a.to} className={`dash-action ${i === 0 ? 'primary' : ''}`}>
                 <span className="dash-action-icon">{a.icon}</span>{a.label}
               </Link>
             ))}
@@ -221,7 +221,7 @@ const DashboardHome = () => {
 
       <div className="dash-grid">
         {(state.loading || view?.trend) && (
-          <section className="dash-card span-2">
+          <section className="dash-card area-chart">
             <div className="dash-card-head">
               <h2>Sales, last {TREND_DAYS} days</h2>
               {view?.currency && <span className="dash-muted">{view.currency}, incl. VAT</span>}
@@ -235,7 +235,7 @@ const DashboardHome = () => {
         )}
 
         {(state.loading || state.inventory) && (
-          <section className="dash-card">
+          <section className="dash-card area-alerts">
             <div className="dash-card-head">
               <h2>Stock alerts</h2>
               {canReports && <Link to={`${BASE}/reports`} className="dash-link">Inventory report</Link>}
@@ -265,7 +265,7 @@ const DashboardHome = () => {
         )}
 
         {(state.loading || state.sales) && (
-          <section className="dash-card">
+          <section className="dash-card area-top">
             <div className="dash-card-head"><h2>Top products</h2><span className="dash-muted">last {TREND_DAYS} days</span></div>
             {state.loading ? <Skeleton lines={4} /> : view.top.length === 0 ? (
               <p className="dash-empty">Best sellers appear here once sales are recorded.</p>
@@ -287,7 +287,7 @@ const DashboardHome = () => {
         )}
 
         {(state.loading || state.activities) && (
-          <section className="dash-card">
+          <section className="dash-card area-activity">
             <div className="dash-card-head"><h2>Recent activity</h2></div>
             {state.loading ? <Skeleton lines={5} /> : state.activities.length === 0 ? (
               <p className="dash-empty">Purchases, transfers and sales will show up here as they happen.</p>

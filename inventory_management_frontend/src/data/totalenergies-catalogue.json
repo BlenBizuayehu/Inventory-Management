@@ -1,0 +1,488 @@
+{
+  "_notice": "Product names are copied exactly from the official TotalEnergies Ethiopia lubricants catalogue (sourceUrl per entry), checked on 2026-12-25. Category is a grouping by product family made for this app; it is not taken from the catalogue page. No pack sizes, SKUs, prices or technical specifications are included: they were not verified. Add those per product from the official datasheet or your distributor.",
+  "brand": "TotalEnergies",
+  "verifiedOn": "2026-12-25",
+  "catalogueSource": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/",
+  "products": [
+    {
+      "catalogueKey": "te-eth-quartz-5000-sl-20w-50",
+      "name": "QUARTZ 5000 SL 20W-50",
+      "category": "Passenger Car Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/nmg_quartz-5000-sl-20w-50"
+    },
+    {
+      "catalogueKey": "te-eth-quartz-9000-egy-mvp-5w-40",
+      "name": "Quartz 9000 EGY MVP 5W-40",
+      "category": "Passenger Car Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/sz2_quartz-9000-egy-mvp-5w-40"
+    },
+    {
+      "catalogueKey": "te-eth-quartz-ineo-htc-5w-30",
+      "name": "QUARTZ INEO HTC 5W-30",
+      "category": "Passenger Car Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/skp_quartz-ineo-htc-5w-30"
+    },
+    {
+      "catalogueKey": "te-eth-quartz-ineo-mdc-5w-30",
+      "name": "QUARTZ INEO MDC 5W-30",
+      "category": "Passenger Car Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/cup_quartz-ineo-mdc-5w-30"
+    },
+    {
+      "catalogueKey": "te-eth-rubia-tir-7400-15w-40",
+      "name": "RUBIA TIR 7400 15W-40",
+      "category": "Heavy Duty Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/13t_rubia-tir-7400-15w-40"
+    },
+    {
+      "catalogueKey": "te-eth-rubia-tir-8800-10w-40",
+      "name": "RUBIA TIR 8800 10W-40",
+      "category": "Heavy Duty Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/8ua_rubia-tir-8800-10w-40"
+    },
+    {
+      "catalogueKey": "te-eth-rubia-sx-10w",
+      "name": "RUBIA SX 10W",
+      "category": "Heavy Duty Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/g6b_rubia-sx-10w"
+    },
+    {
+      "catalogueKey": "te-eth-rubia-sx-30",
+      "name": "RUBIA SX 30",
+      "category": "Heavy Duty Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/g6d_rubia-sx-30"
+    },
+    {
+      "catalogueKey": "te-eth-rubia-sx-40",
+      "name": "RUBIA SX 40",
+      "category": "Heavy Duty Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/g6e_rubia-sx-40"
+    },
+    {
+      "catalogueKey": "te-eth-rubia-sx-50",
+      "name": "RUBIA SX 50",
+      "category": "Heavy Duty Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/g6f_rubia-sx-50"
+    },
+    {
+      "catalogueKey": "te-eth-hi-perf-4t-500-20w-50-sl",
+      "name": "HI-PERF 4T 500 20W-50 (SL)",
+      "category": "Motorcycle Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/tqj_hi-perf-4t-500-20w-50-sl"
+    },
+    {
+      "catalogueKey": "te-eth-hi-perf-2t-sport",
+      "name": "HI-PERF 2T SPORT",
+      "category": "Motorcycle Engine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/qfb_hi-perf-2t-sport"
+    },
+    {
+      "catalogueKey": "te-eth-fluidmatic-atx",
+      "name": "FLUIDMATIC ATX",
+      "category": "Transmission & Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/tco_fluidmatic-atx"
+    },
+    {
+      "catalogueKey": "te-eth-fluidmatic-d3",
+      "name": "FLUIDMATIC D3",
+      "category": "Transmission & Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/tcq_fluidmatic-d3"
+    },
+    {
+      "catalogueKey": "te-eth-fluidmatic-diii-mv",
+      "name": "FLUIDMATIC DIII MV",
+      "category": "Transmission & Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/tcl_fluidmatic-diii-mv"
+    },
+    {
+      "catalogueKey": "te-eth-transtec-4-85w-90",
+      "name": "TRANSTEC 4 85W-90",
+      "category": "Transmission & Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/df8_transtec-4-85w-90"
+    },
+    {
+      "catalogueKey": "te-eth-transtec-4-85w-140",
+      "name": "TRANSTEC 4 85W-140",
+      "category": "Transmission & Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/df9_transtec-4-85w-140"
+    },
+    {
+      "catalogueKey": "te-eth-transtec-5-80w-90",
+      "name": "TRANSTEC 5 80W-90",
+      "category": "Transmission & Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/d9m_transtec-5-80w-90"
+    },
+    {
+      "catalogueKey": "te-eth-transtec-5-85w-140",
+      "name": "TRANSTEC 5 85W-140",
+      "category": "Transmission & Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/df7_transtec-5-85w-140"
+    },
+    {
+      "catalogueKey": "te-eth-traxium-dual-9-fe-75w-90",
+      "name": "TRAXIUM DUAL 9 FE 75W-90",
+      "category": "Transmission & Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/tsb_traxium-dual-9-fe-75w-90"
+    },
+    {
+      "catalogueKey": "te-eth-dynatrans-ac-10w",
+      "name": "DYNATRANS AC 10W",
+      "category": "Drivetrain & Hydraulic Fluids (Off-Road)",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/moq_dynatrans-ac-10w"
+    },
+    {
+      "catalogueKey": "te-eth-dynatrans-ac-30",
+      "name": "DYNATRANS AC 30",
+      "category": "Drivetrain & Hydraulic Fluids (Off-Road)",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/mow_dynatrans-ac-30"
+    },
+    {
+      "catalogueKey": "te-eth-dynatrans-ac-50",
+      "name": "DYNATRANS AC 50",
+      "category": "Drivetrain & Hydraulic Fluids (Off-Road)",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/mox_dynatrans-ac-50"
+    },
+    {
+      "catalogueKey": "te-eth-dynatrans-acx-10w",
+      "name": "DYNATRANS ACX 10W",
+      "category": "Drivetrain & Hydraulic Fluids (Off-Road)",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/fu0_dynatrans-acx-10w"
+    },
+    {
+      "catalogueKey": "te-eth-dynatrans-acx-30",
+      "name": "DYNATRANS ACX 30",
+      "category": "Drivetrain & Hydraulic Fluids (Off-Road)",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/fu1_dynatrans-acx-30"
+    },
+    {
+      "catalogueKey": "te-eth-dynatrans-acx-50",
+      "name": "DYNATRANS ACX 50",
+      "category": "Drivetrain & Hydraulic Fluids (Off-Road)",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/fu2_dynatrans-acx-50"
+    },
+    {
+      "catalogueKey": "te-eth-dynatrans-mpv",
+      "name": "DYNATRANS MPV",
+      "category": "Drivetrain & Hydraulic Fluids (Off-Road)",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/m7g_dynatrans-mpv"
+    },
+    {
+      "catalogueKey": "te-eth-dynatrans-mpx",
+      "name": "DYNATRANS MPX",
+      "category": "Drivetrain & Hydraulic Fluids (Off-Road)",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/fjo_dynatrans-mpx"
+    },
+    {
+      "catalogueKey": "te-eth-hbf-4",
+      "name": "HBF 4",
+      "category": "Brake, Coolant & Specialty Fluids",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/467_hbf-4"
+    },
+    {
+      "catalogueKey": "te-eth-coolelf-auto-supra-260c",
+      "name": "COOLELF AUTO SUPRA -26°C",
+      "category": "Brake, Coolant & Specialty Fluids",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/ekh_coolelf-auto-supra-260c"
+    },
+    {
+      "catalogueKey": "te-eth-lhm-plus",
+      "name": "LHM PLUS",
+      "category": "Brake, Coolant & Specialty Fluids",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/529_lhm-plus"
+    },
+    {
+      "catalogueKey": "te-eth-flushing-oil",
+      "name": "FLUSHING OIL",
+      "category": "Brake, Coolant & Specialty Fluids",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/ryy_flushing-oil"
+    },
+    {
+      "catalogueKey": "te-eth-multis-ep-00",
+      "name": "MULTIS EP 00",
+      "category": "Greases",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/0xe_multis-ep-00"
+    },
+    {
+      "catalogueKey": "te-eth-multis-ep-2",
+      "name": "MULTIS EP 2",
+      "category": "Greases",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/626_multis-ep-2"
+    },
+    {
+      "catalogueKey": "te-eth-multis-ep-3",
+      "name": "MULTIS EP 3",
+      "category": "Greases",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/642_multis-ep-3"
+    },
+    {
+      "catalogueKey": "te-eth-multis-ms-2",
+      "name": "MULTIS MS 2",
+      "category": "Greases",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/633_multis-ms-2"
+    },
+    {
+      "catalogueKey": "te-eth-multis-complex-ep-2",
+      "name": "MULTIS COMPLEX EP 2",
+      "category": "Greases",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/b44_multis-complex-ep-2"
+    },
+    {
+      "catalogueKey": "te-eth-multis-complex-ep-3",
+      "name": "MULTIS COMPLEX EP 3",
+      "category": "Greases",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/kxy_multis-complex-ep-3"
+    },
+    {
+      "catalogueKey": "te-eth-carter-ep-68",
+      "name": "CARTER EP 68",
+      "category": "Industrial Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/193_carter-ep-68"
+    },
+    {
+      "catalogueKey": "te-eth-carter-ep-100",
+      "name": "CARTER EP 100",
+      "category": "Industrial Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/186_carter-ep-100"
+    },
+    {
+      "catalogueKey": "te-eth-carter-ep-150",
+      "name": "CARTER EP 150",
+      "category": "Industrial Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/a04_carter-ep-150"
+    },
+    {
+      "catalogueKey": "te-eth-carter-ep-220",
+      "name": "CARTER EP 220",
+      "category": "Industrial Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/189_carter-ep-220"
+    },
+    {
+      "catalogueKey": "te-eth-carter-ep-320",
+      "name": "CARTER EP 320",
+      "category": "Industrial Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/191_carter-ep-320"
+    },
+    {
+      "catalogueKey": "te-eth-carter-ep-460",
+      "name": "CARTER EP 460",
+      "category": "Industrial Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/192_carter-ep-460"
+    },
+    {
+      "catalogueKey": "te-eth-carter-ep-680",
+      "name": "CARTER EP 680",
+      "category": "Industrial Gear Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/194_carter-ep-680"
+    },
+    {
+      "catalogueKey": "te-eth-azolla-zs-22",
+      "name": "AZOLLA ZS 22",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/155_azolla-zs-22"
+    },
+    {
+      "catalogueKey": "te-eth-azolla-zs-32",
+      "name": "AZOLLA ZS 32",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/157_azolla-zs-32"
+    },
+    {
+      "catalogueKey": "te-eth-azolla-zs-46",
+      "name": "AZOLLA ZS 46",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/161_azolla-zs-46"
+    },
+    {
+      "catalogueKey": "te-eth-azolla-zs-68",
+      "name": "AZOLLA ZS 68",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/164_azolla-zs-68"
+    },
+    {
+      "catalogueKey": "te-eth-azolla-zs-100",
+      "name": "AZOLLA ZS 100",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/150_azolla-zs-100"
+    },
+    {
+      "catalogueKey": "te-eth-equivis-zs-15",
+      "name": "EQUIVIS ZS 15",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/361_equivis-zs-15"
+    },
+    {
+      "catalogueKey": "te-eth-equivis-zs-32",
+      "name": "EQUIVIS ZS 32",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/362_equivis-zs-32"
+    },
+    {
+      "catalogueKey": "te-eth-equivis-zs-46",
+      "name": "EQUIVIS ZS 46",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/363_equivis-zs-46"
+    },
+    {
+      "catalogueKey": "te-eth-equivis-zs-68",
+      "name": "EQUIVIS ZS 68",
+      "category": "Hydraulic Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/364_equivis-zs-68"
+    },
+    {
+      "catalogueKey": "te-eth-dacnis-46",
+      "name": "DACNIS 46",
+      "category": "Compressor Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/ozd_dacnis-46"
+    },
+    {
+      "catalogueKey": "te-eth-dacnis-68",
+      "name": "DACNIS 68",
+      "category": "Compressor Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/25o_dacnis-68"
+    },
+    {
+      "catalogueKey": "te-eth-dacnis-100",
+      "name": "DACNIS 100",
+      "category": "Compressor Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/h1v_dacnis-100"
+    },
+    {
+      "catalogueKey": "te-eth-dacnis-150",
+      "name": "DACNIS 150",
+      "category": "Compressor Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/h1w_dacnis-150"
+    },
+    {
+      "catalogueKey": "te-eth-preslia-32",
+      "name": "PRESLIA 32",
+      "category": "Turbine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/692_preslia-32"
+    },
+    {
+      "catalogueKey": "te-eth-preslia-46",
+      "name": "PRESLIA 46",
+      "category": "Turbine Oil",
+      "brand": "TotalEnergies",
+      "unit": "piece",
+      "sourceUrl": "https://lubricants.catalog.totalenergies.com/Eth/en_ET/693_preslia-46"
+    }
+  ]
+}

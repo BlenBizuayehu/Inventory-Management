@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background: #007bff;
+  background: var(--c-blue);
   color: white;
   border: none;
   padding: 0.5rem 1rem;
