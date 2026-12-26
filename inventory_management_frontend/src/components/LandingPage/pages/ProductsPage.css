@@ -62,3 +62,28 @@
   color: #555;
   font-size: 0.95rem;
 }
+
+.category-card li.product-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.no-results {
+  text-align: center;
+  color: #6b7785;
+}
+
+.category-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-card { transition: none; }
+  .category-card:hover { transform: none; }
+}

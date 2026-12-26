@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ProductImage from '../../system/ProductImage';
 import './ProductsPage.css';
 
 const productData = [
@@ -17,7 +18,7 @@ function ProductsPage() {
     product.category.toLowerCase().includes(search.toLowerCase())
   );
 
-  const categories = [...new Set(productData.map(p => p.category))];
+  const categories = [...new Set(filteredProducts.map(p => p.category))];
 
   return (
     <div className="products-page">
@@ -44,6 +45,10 @@ function ProductsPage() {
         onChange={(e) => setSearch(e.target.value)}
       />
 
+      {categories.length === 0 && (
+        <p className="no-results">No products match “{search}”. Try a product name such as Quartz, or a category such as grease.</p>
+      )}
+
       <div className="categories">
         {categories.map((cat, index) => (
           <div key={index} className="category-card">
@@ -52,9 +57,12 @@ function ProductsPage() {
               {filteredProducts
                 .filter(p => p.category === cat)
                 .map((product, idx) => (
-                  <li key={idx}>
-                    <strong>{product.name}</strong><br />
-                    <span>{product.description}</span>
+                  <li key={idx} className="product-row">
+                    <ProductImage product={product} category={product.category} size="sm" />
+                    <div>
+                      <strong>{product.name}</strong><br />
+                      <span>{product.description}</span>
+                    </div>
                   </li>
               ))}
             </ul>

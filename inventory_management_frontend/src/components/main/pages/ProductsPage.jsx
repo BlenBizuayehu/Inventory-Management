@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FaBoxOpen, FaChevronDown, FaChevronUp, FaEdit, FaListUl, FaPlus, FaTrash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom"; // Add this import
 import api, { ASSET_BASE_URL, errorMessage } from '../../../api';
+import ProductImage from '../../system/ProductImage';
 import "./ProductsPage.css";
 
 
@@ -388,13 +389,7 @@ const ProductsPage = () => {
                     onClick={() => handleProductClick(product._id)}
                   >
                     <div className="product-image">
-                    {product.imageUrl ? (
-                      // --- THIS IS THE FIX ---
-                      // Construct the full URL for display
-                      <img src={`${ASSET_BASE_URL}/uploads/${product.imageUrl}`} alt={product.name} />
-                    ) : (
-                      <div className="image-placeholder"><FaBoxOpen /></div>
-                    )}
+                    <ProductImage product={product} category={productCategory?.name} />
                   </div>
                     <div className="product-info">
                       <h3>{product.name}</h3>

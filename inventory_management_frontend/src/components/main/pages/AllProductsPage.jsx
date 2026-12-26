@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { FaArrowLeft, FaBoxOpen, FaEdit, FaSearch, FaTrash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import api, { ASSET_BASE_URL, errorMessage } from "../../../api";
+import api, { errorMessage } from "../../../api";
+import ProductImage from "../../system/ProductImage";
 import PermissionWrapper from "../../system/PermissionWrapper";
 import { StatusMessage } from "../../system/StatusMessage";
 import "./AllProductsPage.css";
@@ -115,11 +116,7 @@ const ProductsListPage = () => {
           <h2>Product Details</h2>
           <div className="product-details-card">
             <div className="product-image-container">
-              {selectedProduct.imageUrl ? (
-                <img src={`${ASSET_BASE_URL}/uploads/${selectedProduct.imageUrl}`} alt={selectedProduct.name} className="product-detail-image" />
-              ) : (
-                <div className="detail-image-placeholder">No Image</div>
-              )}
+              <ProductImage product={selectedProduct} category={getCategoryName(selectedProduct.category)} size="lg" />
             </div>
             <div className="product-info">
               <h3>{selectedProduct.name}</h3>
@@ -186,7 +183,12 @@ const ProductsListPage = () => {
                     className={selectedProduct?._id === product._id ? "selected-row" : ""}
                     onClick={() => { setSelectedProduct(product); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                   >
-                    <td>{product.name}{product.sku ? <small className="sku"> · {product.sku}</small> : null}</td>
+                    <td>
+                      <span className="product-name-cell">
+                        <ProductImage product={product} category={getCategoryName(product.category)} size="xs" />
+                        <span>{product.name}{product.sku ? <small className="sku"> · {product.sku}</small> : null}</span>
+                      </span>
+                    </td>
                     <td>{product.brand || "-"}</td>
                     <td>{getCategoryName(product.category)}</td>
                     <td>{product.currentSellPrice ? Number(product.currentSellPrice).toFixed(2) : "Not set"}</td>

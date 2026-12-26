@@ -50,8 +50,25 @@
   transition: transform 0.5s ease;
 }
 
-.product-card:hover .product-image img {
+.product-card:hover .product-image img,
+.product-card:hover .product-image .package-art {
   transform: scale(1.05);
+}
+
+.product-image .product-image-frame {
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: transparent;
+}
+
+.product-image .package-art {
+  transition: transform 0.5s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-image img,
+  .product-image .package-art { transition: none; }
 }
 
 .image-placeholder {
