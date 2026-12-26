@@ -2,8 +2,6 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const dotenv = require('dotenv');
-const cloudinary = require('cloudinary').v2;
-const fs = require('fs');
 dotenv.config();
 
 // Helper function to generate JWT
@@ -30,13 +28,6 @@ const selectUserFields = (user) => {
     return userWithoutPassword;
 };
 
-
-// Configure Cloudinary (add to your env variables)
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
-});
 
 // Register User with permissions
 exports.registerUser = async (req, res) => {
@@ -96,41 +87,13 @@ function getDefaultPermissions() {
 
 
 
-// Upload profile image
-exports.uploadProfileImage = async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ 
-        success: false,
-        error: 'No image file uploaded' 
-      });
-    }
-
-    // Construct proper URL - adjust based on your setup
-    const imageUrl = `/uploads/${req.file.filename}`;
-
-    const user = await User.findByIdAndUpdate(
-      req.user.id,
-      { profileImage: imageUrl },
-      { new: true }
-    ).select('-passwordHash');
-
-    res.status(200).json({
-      success: true,
-      data: {
-        profileImage: imageUrl, // Make sure this is the correct path
-        user
-      }
-    });
-
-  } catch (error) {
-    console.error('Upload error:', error);
-    res.status(500).json({ 
-      success: false,
-      error: 'Failed to upload profile image' 
-    });
-  }
-};
+// Profile photos are personal data. Uploads are disabled until private, persistent storage
+// exists (the server's disk is public under /uploads and is wiped on redeploy). Existing photos
+// are kept but no longer served.
+exports.uploadProfileImage = (req, res) => res.status(503).json({
+  success: false,
+  error: 'Profile photo uploads are disabled until private image storage is configured.',
+});
 
 exports.loginUser = async (req, res) => {
   try {

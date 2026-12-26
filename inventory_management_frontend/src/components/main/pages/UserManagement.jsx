@@ -206,7 +206,7 @@ const UserManagement = () => {
                 <tr onClick={() => toggleExpandUser(user._id)} className={`clickable-row ${expandedUserId === user._id ? 'expanded' : ''}`}>
                   <td className="expand-icon">{expandedUserId === user._id ? <FaChevronUp /> : <FaChevronDown />}</td>
                   <td>
-                    {user.profileImage ? <img src={user.profileImage} alt={user.username} className="profile-image" /> : <FaUser className="default-profile-icon" />}
+                    {/* Profile photos are not served (personal data). */}<FaUser className="default-profile-icon" />
                   </td>
                   <td>{user.username}</td>
                   <td>{user.email || '—'}</td>

@@ -1,8 +1,7 @@
 const Product = require('../models/Product');
 const ErrorResponse = require('../utils/errorResponse');
 const asyncHandler = require('../middleware/async');
-const path = require('path');
-const fs = require('fs');
+const { detectImageType, saveImage, removeUpload } = require('../utils/imageFile');
 const mongoose = require('mongoose');
 const { productReferences, refusal } = require('../utils/references');
 
@@ -17,7 +16,8 @@ const { productReferences, refusal } = require('../utils/references');
 const OPTIONAL_FIELDS = ['sku', 'brand', 'packagingSize', 'reorderLevel', 'referencePurchasePrice'];
 const cleanBody = (body) => {
   const data = { ...body };
-  delete data.catalogueKey;
+  delete data.catalogueKey; // set only by the catalogue import
+  delete data.imageUrl; // set only from a verified upload
   const unset = {};
   for (const f of OPTIONAL_FIELDS) {
     if (data[f] === '' || data[f] === null) {
@@ -77,24 +77,36 @@ exports.getProduct = asyncHandler(async (req, res, next) => {
  * @access  Private/owner
  */
 
+// Checks an uploaded image (if any) from its bytes. Returns the detected type, null when no file
+// was sent, or sends a 400 and returns false.
+const imageOf = (req, res) => {
+  if (!req.file) return null;
+  const type = detectImageType(req.file.buffer);
+  if (!type) {
+    res.status(400).json({ success: false, error: 'Image must be a JPEG, PNG, GIF or WebP file.' });
+    return false;
+  }
+  return type;
+};
+const imageName = (productId) => `photo_${productId}-${Date.now()}`;
+
 exports.createProduct = asyncHandler(async (req, res, next) => {
-  const productData = { ...cleanBody(req.body).data, user: req.user.id };
-  const product = await Product.create(productData);
+  const type = imageOf(req, res);
+  if (type === false) return undefined;
+  const productData = { ...cleanBody(req.body).data, user: req.user.id, _id: new mongoose.Types.ObjectId() };
 
-  if (req.file) {
-    const tempFilePath = req.file.path; // e.g., 'uploads/temp-12345.png'
-
-    const finalFileName = `photo_${product._id}${path.parse(req.file.originalname).ext}`;
-    
-    // --- THIS IS THE FIX ---
-    // We create a path relative to the project root by NOT using a leading slash.
-    // This will correctly resolve to 'uploads/photo_685abc.png' inside your project.
-    const finalFilePath = path.join('uploads', finalFileName); 
-
-    fs.renameSync(tempFilePath, finalFilePath);
-    
-    product.imageUrl = finalFileName;
-    await product.save();
+  // The image is written first under a new name; if saving the product fails it is removed.
+  let saved;
+  if (type) {
+    saved = saveImage(req.file.buffer, imageName(productData._id), type);
+    productData.imageUrl = saved;
+  }
+  let product;
+  try {
+    product = await Product.create(productData);
+  } catch (err) {
+    if (saved) removeUpload(saved);
+    throw err;
   }
 
   res.status(201).json({
@@ -109,37 +121,38 @@ exports.createProduct = asyncHandler(async (req, res, next) => {
  * @access  Private/Admin
  */
 exports.updateProduct = asyncHandler(async (req, res, next) => {
+  const type = imageOf(req, res);
+  if (type === false) return undefined;
   const { data: updateData, unset } = cleanBody(req.body);
   if (Object.keys(unset).length) updateData.$unset = unset;
 
-  if (req.file) {
-    const newFileName = `photo_${req.params.id}${path.parse(req.file.originalname).ext}`;
-    
-    // --- THIS IS THE FIX ---
-    const newFilePath = path.join('uploads', newFileName);
-
-    fs.renameSync(req.file.path, newFilePath);
-    updateData.imageUrl = newFileName;
-
-    const product = await Product.findById(req.params.id);
-    if (product && product.imageUrl && product.imageUrl !== newFileName) {
-      // --- THIS IS THE FIX ---
-      const oldImagePath = path.join('uploads', product.imageUrl);
-      if (fs.existsSync(oldImagePath)) {
-        fs.unlinkSync(oldImagePath);
-      }
-    }
-  }
-
-  const updatedProduct = await Product.findByIdAndUpdate(req.params.id, updateData, {
-    new: true,
-    runValidators: true
-  });
-
-  if (!updatedProduct) {
+  const existing = mongoose.Types.ObjectId.isValid(req.params.id) ? await Product.findById(req.params.id).select('imageUrl').lean() : null;
+  if (!existing) {
     return next(new ErrorResponse(`Product not found with id of ${req.params.id}`, 404));
   }
-  
+
+  // A new image gets a new name, so the old one stays valid until the update has succeeded.
+  let saved;
+  if (type) {
+    saved = saveImage(req.file.buffer, imageName(req.params.id), type);
+    updateData.imageUrl = saved;
+  }
+  let updatedProduct;
+  try {
+    updatedProduct = await Product.findByIdAndUpdate(req.params.id, updateData, {
+      new: true,
+      runValidators: true
+    });
+  } catch (err) {
+    if (saved) removeUpload(saved);
+    throw err;
+  }
+  if (!updatedProduct) {
+    if (saved) removeUpload(saved);
+    return next(new ErrorResponse(`Product not found with id of ${req.params.id}`, 404));
+  }
+  if (saved && existing.imageUrl && existing.imageUrl !== saved) removeUpload(existing.imageUrl);
+
   res.status(200).json({
     success: true,
     data: updatedProduct
@@ -160,15 +173,9 @@ exports.deleteProduct = asyncHandler(async (req, res, next) => {
   const usedBy = await productReferences(product._id);
   if (usedBy) return refusal(res, 'product', usedBy);
 
-  if (product.imageUrl) {
-    // --- THIS IS THE FIX ---
-    const filePath = path.join('uploads', product.imageUrl);
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-    }
-  }
-
   await product.deleteOne();
+  // Only a plain file name inside the upload folder is ever removed.
+  if (product.imageUrl) removeUpload(product.imageUrl);
   res.status(200).json({ success: true, data: {} });
 });
 // NOTE: The separate `uploadProductPhoto` route is now redundant because the
