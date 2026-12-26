@@ -1,2 +1,4 @@
 node_modules/
 .env
+# Uploaded images are user data: keep new uploads out of Git (already tracked files stay).
+uploads/*
