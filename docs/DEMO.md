@@ -46,7 +46,8 @@ some other way (for example the "Add a product" form), the page shows the server
 `npm run demo:reset` (backend) empties the demo database and rebuilds it:
 
 1. It refuses, changing nothing, unless `DEMO_MODE=true`, the database in `MONGO_URI` is named
-   `inventory-demo*` / `inventory_demo*`, and `--db <that name> --yes` is given.
+   `inventory-demo*` / `inventory_demo*` (or exactly matches `DEMO_DATABASE_NAME`, see below),
+   and `--db <that name> --yes` is given.
 2. It deletes every document in every collection of that database (indexes are kept) and
    creates the declared indexes.
 3. It imports the TotalEnergies catalogue names (`data/totalenergies-catalogue.json`).
@@ -66,9 +67,29 @@ DEMO_MODE=true npm run demo:reset -- --db inventory-demo --yes
 Run it once after creating the demo database, then on a schedule, for example a daily Render
 cron job with the command above. The output shows counts only, never secrets.
 
+## Reusing an existing database (`DEMO_DATABASE_NAME`)
+
+To use a database whose name does not start with `inventory-demo` (for example the existing
+`inventory` database), set `DEMO_DATABASE_NAME` to that exact name on the demo service, alongside
+`DEMO_MODE=true`. Only that one name is accepted, case-sensitive, and only in demo mode.
+
+This hands the whole database to the demo: the first reset **erases every record in it**, including
+real users, products, sales and customers, and every later reset does it again. Back it up first.
+Any other backend still pointing at the same database (without `DEMO_MODE`) will find only demo
+accounts afterwards, which it refuses, so nobody will be able to sign in there.
+
+```bash
+DEMO_MODE=true DEMO_DATABASE_NAME=inventory npm run demo:reset -- --db inventory --yes
+```
+
 ## Going online (not done yet)
 
 The code is ready, but **the demo is not live** until these steps are taken by the owner:
+
+> Chosen setup (2026-12-26): the existing `inventory` database was backed up and reset as the
+> demo database with `DEMO_DATABASE_NAME=inventory`. So in steps 1-3 below, use that database
+> and set `DEMO_DATABASE_NAME=inventory` (and `--db inventory` for the reset) on the backend
+> service that serves it. Any backend using `inventory` must run in demo mode from now on.
 
 1. Create a separate MongoDB database named `inventory-demo` (preferably in its own Atlas
    project or cluster, with a database user that can access only that database).

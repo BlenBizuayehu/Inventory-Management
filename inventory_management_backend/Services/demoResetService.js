@@ -2,7 +2,7 @@
 //
 // Empties the dedicated demo database and rebuilds it from scratch:
 //   1. refuses unless DEMO_MODE=true AND the connected database is named inventory-demo* /
-//      inventory_demo* (so it can never run against the real business database);
+//      inventory_demo*, or exactly DEMO_DATABASE_NAME (an explicit opt-in);
 //   2. deletes every document in every collection of that database (indexes are kept);
 //   3. creates the declared indexes, imports the TotalEnergies catalogue names;
 //   4. creates a demo owner (isDemo, random password that is never stored in plain text or
@@ -27,7 +27,7 @@ const randomHash = () => bcrypt.hash(crypto.randomBytes(32).toString('base64url'
 // Returns null when a reset is allowed, otherwise the reason it is refused.
 const refusal = ({ env = process.env, dbName = mongoose.connection.name } = {}) => {
   if (!isDemoMode(env)) return 'DEMO_MODE is not "true". The reset only runs on the demo deployment.';
-  if (!isDemoDatabaseName(dbName)) return `database "${dbName}" is not a dedicated demo database (name must start with "inventory-demo" or "inventory_demo").`;
+  if (!isDemoDatabaseName(dbName, env)) return `database "${dbName}" is not a dedicated demo database (name must start with "inventory-demo" or "inventory_demo", or equal DEMO_DATABASE_NAME).`;
   return null;
 };
 
