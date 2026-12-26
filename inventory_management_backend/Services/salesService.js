@@ -14,6 +14,7 @@ const SystemSettings = require('../models/SystemSettings');
 const { canAccessShop } = require('../utils/access');
 const { round2, isMoney } = require('../utils/money');
 const stock = require('./stockService');
+const { nextSaleNumber } = require('./saleNumber');
 
 const SALE_PAYMENT_METHODS = ['Cash', 'Bank Transfer', 'Check', 'Credit', 'Other'];
 const CREDIT_PAYMENT_METHODS = ['Cash', 'Bank Transfer', 'Check', 'Other'];
@@ -27,7 +28,8 @@ const batchCosts = async (session, productId, batchNumbers) => {
 
 // Records a sale. Prices, VAT and currency come from the server (product price and system
 // settings); the body only says what and how much. `id` and `date` are optional (the seeder
-// uses them for stable ids and past dates).
+// uses them for stable ids and past dates). Call saleNumber.ensureSaleCounter() before the
+// transaction.
 const recordSale = async (session, { user, body = {}, id, date }) => {
   if (!body.shop || !mongoose.Types.ObjectId.isValid(body.shop)) throw new stock.StockError('Shop ID is required');
   if (!canAccessShop(user, body.shop)) throw new stock.StockError('Not authorized to sell in this shop', 403);
@@ -106,6 +108,7 @@ const recordSale = async (session, { user, body = {}, id, date }) => {
   const total = round2(subtotal + totalVAT - discount);
 
   const sale = new Sale({
+    saleNumber: await nextSaleNumber(session),
     ...(id ? { _id: id } : {}),
     ...(date ? { createdAt: date } : {}),
     shop, customer: customer?._id, customerName, items: processedItems, subtotal, totalVAT, tax: totalVAT, discount, total,

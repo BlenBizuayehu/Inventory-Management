@@ -46,6 +46,7 @@ const stock = require('./stockService');
 const { recordInvoice, placeInvoiceStock } = require('./purchaseService');
 const { recordTransfer } = require('./transferService');
 const { recordSale, recordPayment } = require('./salesService');
+const { ensureSaleCounter, currentSaleCounter, Counter } = require('./saleNumber');
 
 const PRICES_FILE = path.join(__dirname, '..', 'data', 'illustrative-prices-etb.json');
 const STATE_COLLECTION = 'demo_seed_state';
@@ -199,10 +200,7 @@ const readState = async (session) => {
   return doc || { _id: STATE_ID, pricesSet: [] };
 };
 
-const saleCounter = async () => {
-  const c = await mongoose.connection.db.collection('counters').findOne({ id: 'sale_counter' });
-  return c ? c.seq : null;
-};
+const saleCounter = currentSaleCounter;
 
 // Demo catalogue products: the first PRODUCT_COUNT illustrative-price keys that exist in the
 // database (from the catalogue import).
@@ -282,7 +280,7 @@ const planDemo = async ({ env = {}, now = new Date() } = {}) => {
 // Applying
 // ---------------------------------------------------------------------------------------------
 // Unique indexes the demo relies on. createIndexes only adds missing indexes (never drops).
-const INDEXED_MODELS = [Product, InventoryStore, InventoryShop, Sale, Credit, Customer, Supplier, User, UserShop];
+const INDEXED_MODELS = [Product, InventoryStore, InventoryShop, Sale, Counter, Credit, Customer, Supplier, User, UserShop];
 const REQUIRED_UNIQUE = [
   [InventoryStore, { product: 1, store: 1 }],
   [InventoryShop, { product: 1, shop: 1 }],
@@ -292,6 +290,7 @@ const REQUIRED_UNIQUE = [
   [User, { email: 1 }],
   [UserShop, { user: 1, shop: 1 }],
   [Sale, { saleNumber: 1 }],
+  [Counter, { id: 1, reference_value: 1 }],
 ];
 
 const ensureIndexes = async () => {
@@ -383,6 +382,7 @@ const applyStep = async (step, ctx) => {
         },
       }));
     case 'sale':
+      await ensureSaleCounter();
       return run((session) => recordSale(session, {
         user: owner, id, date: step.date,
         body: {
@@ -427,8 +427,8 @@ const applyDemo = async ({ env = {}, now = new Date() } = {}) => {
     }
   }
   const after = await saleCounter();
-  // mongoose-sequence numbers the first sale ever 1001 (counter 1000 before it). Numbers are
-  // taken outside the transaction, so a retried or failed sale also uses one.
+  // The first sale ever is 1001 (counter 1000 before it). Numbers are reserved inside each
+  // sale's transaction, so skipped or failed sales use none.
   const start = before === null ? 1000 : before;
   return {
     applied: true, ready: true, results,

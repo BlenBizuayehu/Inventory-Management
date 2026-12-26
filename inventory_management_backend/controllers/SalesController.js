@@ -8,6 +8,7 @@ const { canAccessShop, shopScope } = require('../utils/access');
 const stock = require('../Services/stockService');
 
 const { recordSale } = require('../Services/salesService');
+const { ensureSaleCounter } = require('../Services/saleNumber');
 
 /**
  * @desc    Create a new sale. Prices, VAT and currency come from the server (product price and
@@ -18,6 +19,7 @@ const { recordSale } = require('../Services/salesService');
  */
 exports.createSale = async (req, res) => {
   try {
+    await ensureSaleCounter();
     const savedSale = await stock.runInTransaction((session) => recordSale(session, { user: req.user, body: req.body || {} }));
     res.status(201).json({ success: true, data: savedSale });
   } catch (error) {

@@ -1,8 +1,6 @@
 const mongoose = require('mongoose');
 const Schema = mongoose.Schema;
 
-// NEW: Import the mongoose-sequence package. This will handle our saleNumber generation.
-const AutoIncrement = require('mongoose-sequence')(mongoose);
 
 // --- SaleItemSchema (The sub-document for each item in a sale) ---
 const SaleItemSchema = new Schema({
@@ -55,8 +53,7 @@ const SaleItemSchema = new Schema({
 
 // --- SaleSchema (The main document for the entire sale) ---
 const SaleSchema = new Schema({
-  // MODIFIED: The saleNumber is now a simple Number. The plugin below will handle
-  // generating a unique, sequential number automatically, solving the validation error.
+  // Consecutive number, reserved inside the sale's transaction (Services/saleNumber.js).
   saleNumber: {
     type: Number,
     unique: true,
@@ -107,13 +104,5 @@ const SaleSchema = new Schema({
   shop: { type: Schema.Types.ObjectId, ref: 'Shop', required: true }
 }, { timestamps: true });
 
-
-// REMOVED: Your old, manual pre-save hook is deleted. It was the source of the error.
-// SaleSchema.pre('save', async function(next) { ... });
-
-
-// NEW: Apply the auto-increment plugin. This is the definitive fix for the saleNumber error.
-// It will automatically create a unique, sequential number for `saleNumber` before any sale is saved.
-SaleSchema.plugin(AutoIncrement, { inc_field: 'saleNumber', id: 'sale_counter', start_seq: 1001 });
 
 module.exports = mongoose.model('Sale', SaleSchema);
