@@ -52,6 +52,7 @@ OWNER_USERNAME=owner OWNER_EMAIL=owner@example.com OWNER_PASSWORD='<at least 12 
 ```bash
 cd inventory_management_backend && npm test    # Jest + in-memory MongoDB replica set
 cd inventory_management_frontend && npm test   # Vitest + Testing Library
+cd inventory_management_frontend && npm run lint
 cd inventory_management_frontend && npm run build
 ```
 
@@ -101,6 +102,34 @@ npm run seed:remove -- --db <database> --yes      # remove the demo
   Removal deletes demo records only and refuses if real records use the demo shops or store.
 - The demo never runs automatically and is not meant for a production database.
 
+## Database indexes
+
+Indexes are no longer built automatically in production (`autoIndex` is off when
+`NODE_ENV=production`; development and tests still build them). At production start-up the server
+compares the models' indexes with the database and logs a `WARNING` for anything missing or
+different, without blocking start-up.
+
+```bash
+npm run db:indexes                                    # read-only check (exit code 1 on problems)
+npm run db:indexes:build -- --db <database> --yes     # build missing indexes
+```
+
+The check lists missing or mismatched indexes per collection and, for a missing unique index, how
+many duplicate groups would block it (resolve inventory duplicates with `stock:check`). Building
+needs `--db` matching the connected database plus `--yes`, and reports each index that fails.
+
+## Sale numbers and historical transfers
+
+- Sale numbers are taken from the `counters` collection inside the sale's transaction: a failed
+  sale uses no number and concurrent sales never share one. A missing counter is created from the
+  highest existing sale number; existing numbers are not changed.
+- Transfers recorded before batch tracking ("historical") cannot be edited or deleted. An owner or
+  admin can record one correction per historical transfer from its details page: it returns up to
+  the transferred quantity of each product from the shop to the originating store, never below
+  zero, as a separate linked record with its own inventory activity and a required reason. The
+  transfer report lists corrections, and `stock:check` reports historical transfers still
+  uncorrected.
+
 ## Stock check and repair
 
 ```bash
@@ -121,7 +150,9 @@ Backend (Render web service, root `inventory_management_backend`, start command 
    several). Without it only localhost origins are allowed and the deployed frontend cannot call
    the API.
 4. `TRUST_PROXY_HOPS=1` (Render runs one proxy in front of the app) and `NODE_ENV=production`.
-5. Take an Atlas snapshot, then run `npm run stock:check` and resolve any duplicates.
+5. Take an Atlas snapshot, then run `npm run stock:check` and resolve any duplicates, then
+   `npm run db:indexes` and, if it reports missing indexes, `npm run db:indexes:build -- --db
+   <database> --yes`.
 6. Create the owner with `npm run create-owner -- --db <database>` if none exists.
 7. Optionally run the catalogue import (preview first).
 
@@ -130,7 +161,10 @@ Frontend (Vercel, root `inventory_management_frontend`, build `npm run build`, o
 1. **`VITE_API_URL`** — the Render service origin, e.g. `https://your-api.onrender.com` (no
    trailing `/api`). It is read at build time, so redeploy after changing it. There is no
    hard-coded production URL any more.
-2. `vercel.json` already rewrites all paths to `/index.html`, so deep links load.
+2. `vercel.json` rewrites all paths to `/index.html`, so deep links load, and sets security
+   headers including a Content-Security-Policy. The policy allows `https:` for API calls and
+   images, Google Fonts, and OpenStreetMap tiles; tighten `connect-src` to the API origin if
+   wanted.
 
 After deploying, check `/api/health`, sign in, and open a report.
 
@@ -148,10 +182,13 @@ After deploying, check `/api/health`, sign in, and open a report.
 
 ## Uploaded images and privacy
 
-`/uploads` is served publicly without sign-in, and the repository history contains user profile
-photos (`uploads/profile-*`) and product images. New uploads are now ignored by Git, but files
-already committed remain in the history. Recommended remediation, to be decided by the owner:
-make the repository private or confirm consent for those photos, then remove them in a planned
-history rewrite, and move uploads to private object storage (Cloudinary is already a dependency
-and reads `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, but is not yet
-used for uploads).
+- Product images are public. Uploads are checked by their content (JPEG, PNG, GIF or WebP only;
+  SVG, HTML and anything else are refused), stored under generated names, and served with
+  `nosniff` and a restrictive Content-Security-Policy. Only image files are served from
+  `/uploads`.
+- **Profile photo uploads are disabled** (the API answers 503) until private image storage is
+  configured. Existing profile photos are no longer served or shown; they were not deleted.
+- No cloud storage is integrated. The repository history still contains user profile photos
+  (`uploads/profile-*`) and other images. Recommended, to be decided by the owner: make the
+  repository private or confirm consent for those photos, then remove them in a planned history
+  rewrite, and choose private object storage before re-enabling profile photos.
