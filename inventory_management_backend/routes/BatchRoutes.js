@@ -1,16 +1,17 @@
 const express = require('express');
-const router = express.Router();
 const batchController = require('../controllers/BatchController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, allow } = require('../middleware/auth');
 
-// Batch retrieval routes
-router.get('/', batchController.getBatches);
-router.get('/:batchId/locations', batchController.getBatchLocations);
+const router = express.Router();
+const FULL = ['owner', 'admin'];
 
-// Batch placement routes
-router.post('/placements',  protect, batchController.createBatchPlacements);
-// In your routes file (e.g., batchesRoutes.js)
-router.get('/placements',  protect, batchController.getPlacementsByInvoice);
-// Inventory transfer routes
+router.use(protect);
+
+router.get('/', allow({ roles: FULL, permissions: ['inventoryManagement.view'] }), batchController.getBatches);
+router.get('/:batchId/locations', allow({ roles: FULL, permissions: ['inventoryManagement.view'] }), batchController.getBatchLocations);
+
+// Placing stock changes store inventory.
+router.post('/placements', allow({ roles: FULL, permissions: ['inventoryManagement.edit'] }), batchController.createBatchPlacements);
+router.get('/placements', allow({ roles: FULL, permissions: ['inventoryManagement.view', 'purchases.view'] }), batchController.getPlacementsByInvoice);
 
 module.exports = router;

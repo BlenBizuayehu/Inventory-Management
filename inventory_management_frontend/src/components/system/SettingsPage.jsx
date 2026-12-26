@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react';
 import { FaInfoCircle, FaSave, FaSpinner, FaUndo } from 'react-icons/fa';
-import api from '../../api';
+import api, { errorMessage } from '../../api';
+import { useAuth } from '../../context/AuthContext';
+import { can } from '../../hooks/usePermissions';
 import './SettingsPage.css';
 
 const SettingsPage = () => {
   const [settings, setSettings] = useState({
     vatRate: 15,
     currency: 'ETB',
-    language: 'en'
+    language: 'en',
+    maxDiscountPercent: 10
   });
+  const { currentUser } = useAuth();
+  const canEdit = can(currentUser, 'settings.edit');
+  const [confirmCurrency, setConfirmCurrency] = useState(false);
   const [originalSettings, setOriginalSettings] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -45,13 +51,14 @@ const SettingsPage = () => {
         const settingsData = {
           vatRate: (data.vatRate * 100).toFixed(2),
           currency: data.currency,
-          language: data.language
+          language: data.language,
+          maxDiscountPercent: String(data.maxDiscountPercent ?? 10)
         };
         setSettings(settingsData);
         setOriginalSettings(settingsData);
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch settings');
+      setError(errorMessage(err, 'Failed to fetch settings'));
     } finally {
       setIsLoading(false);
     }
@@ -74,6 +81,7 @@ const SettingsPage = () => {
     // Reset exchange rate when currency changes
     if (originalSettings?.currency !== newCurrency) {
       setExchangeRate('');
+      setConfirmCurrency(false);
     }
   };
 
@@ -86,17 +94,24 @@ const SettingsPage = () => {
     setSuccess(null);
 
     try {
+      const vat = parseFloat(settings.vatRate);
+      const maxDiscount = parseFloat(settings.maxDiscountPercent);
+      if (Number.isNaN(vat) || vat < 0 || vat > 100) throw new Error('VAT rate must be between 0 and 100');
+      if (Number.isNaN(maxDiscount) || maxDiscount < 0 || maxDiscount > 100) throw new Error('Maximum discount must be between 0 and 100');
       const payload = {
         ...settings,
-        vatRate: parseFloat(settings.vatRate)
+        vatRate: vat,
+        maxDiscountPercent: maxDiscount
       };
 
-      // Add exchange rate if currency is changing
+      // A currency change converts nothing: it must be confirmed; the rate is for reference only.
       if (settings.currency !== originalSettings.currency) {
-        if (!exchangeRate || isNaN(parseFloat(exchangeRate))) {
-          throw new Error('Please enter a valid exchange rate');
+        if (!confirmCurrency) throw new Error('Please confirm the currency change');
+        payload.confirmCurrencyChange = true;
+        if (exchangeRate) {
+          if (isNaN(parseFloat(exchangeRate)) || parseFloat(exchangeRate) <= 0) throw new Error('Please enter a valid exchange rate');
+          payload.exchangeRate = parseFloat(exchangeRate);
         }
-        payload.exchangeRate = parseFloat(exchangeRate);
       }
 
       const response = await api.put('/settings', payload);
@@ -106,7 +121,7 @@ const SettingsPage = () => {
         fetchSettings();
       }
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to update settings');
+      setError(errorMessage(err, 'Failed to update settings'));
     } finally {
       setIsLoading(false);
     }
@@ -116,6 +131,7 @@ const SettingsPage = () => {
     if (originalSettings) {
       setSettings(originalSettings);
       setExchangeRate('');
+      setConfirmCurrency(false);
     }
   };
 
@@ -124,7 +140,8 @@ const SettingsPage = () => {
     return (
       settings.vatRate !== originalSettings.vatRate ||
       settings.currency !== originalSettings.currency ||
-      settings.language !== originalSettings.language
+      settings.language !== originalSettings.language ||
+      settings.maxDiscountPercent !== originalSettings.maxDiscountPercent
     );
   };
 
@@ -134,7 +151,12 @@ const SettingsPage = () => {
 
   return (
     <div className="settings-page">
-      <h1>System Settings</h1>
+      <div className="page-header">
+        <div>
+          <h1>Settings</h1>
+          <p className="page-subtitle">Tax, currency and discount rules used across the system.</p>
+        </div>
+      </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
@@ -182,7 +204,9 @@ const SettingsPage = () => {
             </select>
             {showHelp && (
               <div className="help-text">
-                Changing the currency will convert all monetary values in the system.
+                Changing the currency does not convert any amounts. Past sales and invoices keep the
+                currency they were recorded in; current product prices will be read in the new
+                currency, so review them after the change.
               </div>
             )}
           </div>
@@ -190,7 +214,7 @@ const SettingsPage = () => {
           {isCurrencyChanging() && (
             <div className="form-group">
               <label>
-                Exchange Rate (1 {originalSettings.currency} = ? {settings.currency})
+                Exchange Rate for reference (1 {settings.currency} = ? {originalSettings.currency}, optional)
               </label>
               <input
                 type="number"
@@ -198,14 +222,28 @@ const SettingsPage = () => {
                 onChange={(e) => setExchangeRate(e.target.value)}
                 min="0.0001"
                 step="0.0001"
-                required
-                placeholder={`Enter conversion rate`}
+                placeholder="Stored for reference only"
               />
-              <small className="help-text">
-                Example: If 1 USD = 55 ETB, enter 55 when changing from ETB to USD
-              </small>
+              <label className="confirm-currency">
+                <input type="checkbox" checked={confirmCurrency} onChange={(e) => setConfirmCurrency(e.target.checked)} />
+                {' '}I understand that no amounts are converted and that product prices must be reviewed in {settings.currency}.
+              </label>
             </div>
           )}
+
+          <div className="form-group">
+            <label htmlFor="max-discount">Maximum discount for staff and admins (% of subtotal)</label>
+            <input
+              id="max-discount"
+              type="number"
+              name="maxDiscountPercent"
+              value={settings.maxDiscountPercent}
+              onChange={handleChange}
+              min="0"
+              max="100"
+              step="0.5"
+            />
+          </div>
 
           <div className="form-group">
             <label>Language</label>
@@ -236,9 +274,10 @@ const SettingsPage = () => {
               type="submit"
               className="btn btn-primary"
               disabled={
+                !canEdit ||
                 (!hasChanges() && !isCurrencyChanging()) || 
                 isLoading || 
-                (isCurrencyChanging() && !exchangeRate)
+                (isCurrencyChanging() && !confirmCurrency)
               }
             >
               {isLoading ? <FaSpinner className="spin" /> : <FaSave />}

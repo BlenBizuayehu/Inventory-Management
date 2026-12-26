@@ -1,144 +1,36 @@
 const Sale = require('../models/Sale');
 const Product = require('../models/Product');
 const InventoryShop = require('../models/InventoryShop');
+const InvoiceItem = require('../models/InvoiceItem');
 const Batch = require('../models/Batch');
 const mongoose = require('mongoose');
-const Credit=require('../models/Credit');
-const InventoryActivity = require('../models/InventoryActivity');
-const SystemSettings = require('../models/SystemSettings');
+const { canAccessShop, shopScope } = require('../utils/access');
+const stock = require('../Services/stockService');
+
+const { recordSale } = require('../Services/salesService');
+const { ensureSaleCounter } = require('../Services/saleNumber');
 
 /**
- * @desc    Create a new sale
+ * @desc    Create a new sale. Prices, VAT and currency come from the server (product price and
+ *          system settings); the client only says what and how much. Stock, sale and credit
+ *          are written in one transaction (Services/salesService.recordSale).
  * @route   POST /api/sales
- * @access  Private
+ * @access  Private (owner, admin, or sales.create in an assigned shop)
  */
-
-
-// --- HELPER FUNCTION (From your example) ---
-const performStockDeduction = (batchBreakdown, totalPiecesToDeduct) => {
-    let newBatchBreakdown = JSON.parse(JSON.stringify(batchBreakdown));
-    let piecesLeftToDeduct = totalPiecesToDeduct;
-    const deductedBatches = [];
-
-    for (const batch of newBatchBreakdown) {
-        if (piecesLeftToDeduct <= 0) break;
-
-        const totalPiecesInBatch = (batch.packs * batch.packSize) + batch.pieces;
-        const piecesToDeductFromThisBatch = Math.min(piecesLeftToDeduct, totalPiecesInBatch);
-
-        if (piecesToDeductFromThisBatch > 0) {
-            deductedBatches.push({
-                batchNumber: batch.batchNumber,
-                packSize: batch.packSize,
-                packs: Math.floor(piecesToDeductFromThisBatch / batch.packSize),
-                pieces: piecesToDeductFromThisBatch % batch.packSize,
-            });
-
-            const remainingPiecesInBatch = totalPiecesInBatch - piecesToDeductFromThisBatch;
-            batch.packs = Math.floor(remainingPiecesInBatch / batch.packSize);
-            batch.pieces = remainingPiecesInBatch % batch.packSize;
-            
-            piecesLeftToDeduct -= piecesToDeductFromThisBatch;
-        }
-    }
-
-    if (piecesLeftToDeduct > 0) {
-        throw new Error('Deduction logic failed to find enough pieces, despite initial validation.');
-    }
-    newBatchBreakdown = newBatchBreakdown.filter(b => b.packs > 0 || b.pieces > 0);
-    return { updatedBatchBreakdown: newBatchBreakdown, deductedBatches };
-};
-
-
-
 exports.createSale = async (req, res) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
-
   try {
-    const { items = [], paymentMethod, shop, discount = 0, customerName = '', customerContact = '', paymentDetails = '', notes = '', batchTrackingEnabled = false } = req.body;
-    const userId = req.user._id; // Get user ID from protect middleware
-
-    if (items.length === 0) throw new Error('At least one sale item is required.');
-    if (paymentMethod === 'Credit' && !customerName) throw new Error('Customer name is required for credit sales.');
-    
-    // ... (your VAT and currency logic)
-    const VAT_RATE = 0.10; // Placeholder
-    const CURRENCY = 'USD'; // Placeholder
-
-    const processedItems = [];
-    let subtotal = 0;
-    let totalVAT = 0;
-
-    for (const item of items) {
-      const product = await Product.findById(item.product).session(session);
-      if (!product) throw new Error(`Product not found.`);
-      
-      const packSize = product.piecesPerPack || 1;
-      const quantity = (Number(item.packs || 0) * packSize) + Number(item.pieces || 0);
-      if (quantity <= 0) throw new Error(`Quantity must be > 0.`);
-      
-      const unitPriceBeforeVAT = item.unitPrice;
-      const unitVAT = parseFloat((unitPriceBeforeVAT * VAT_RATE).toFixed(2));
-      const unitPriceWithVAT = unitPriceBeforeVAT + unitVAT;
-      const lineTotal = parseFloat((unitPriceWithVAT * quantity).toFixed(2));
-      
-      subtotal += (unitPriceBeforeVAT * quantity);
-      totalVAT += (unitVAT * quantity);
-      
-      processedItems.push({
-          product: product._id, productName: product.name, productSku: product.sku, quantity, unitPriceBeforeVAT, unitVAT, unitPrice: unitPriceWithVAT, totalPrice: lineTotal, packs: item.packs, pieces: item.pieces, packSize,
-      });
-    }
-
-    // Inventory Deduction and Activity Logging
-    for (const item of processedItems) {
-        const shopInventory = await InventoryShop.findOne({ product: item.product, shop: shop }).session(session);
-        if (!shopInventory || shopInventory.totalQuantity < item.quantity) {
-            throw new Error(`Insufficient stock for ${item.productName}.`);
-        }
-        const { updatedBatchBreakdown } = performStockDeduction(shopInventory.batchBreakdown, item.quantity);
-        await InventoryShop.updateOne({ _id: shopInventory._id }, { $inc: { totalQuantity: -item.quantity }, $set: { batchBreakdown: updatedBatchBreakdown } }, { session });
-
-        // --- THIS IS THE FIX ---
-        // Ensure all required fields are present, especially `user`.
-        await InventoryActivity.create([{
-            type: 'sale',
-            shop: shop,
-            product: item.product,
-            quantity: item.quantity,
-            packs: item.packs,
-            pieces: item.pieces,
-            user: userId, // <-- CRITICAL: Add the user ID here
-            notes: `Sale to ${customerName || 'customer'}.`
-        }], { session });
-    }
-
-    const finalTotal = parseFloat(((subtotal + totalVAT) - discount).toFixed(2));
-
-    const sale = new Sale({
-        shop, customerName, items: processedItems, subtotal, totalVAT, tax: totalVAT, discount, total: finalTotal, paymentMethod, paymentDetails, notes, batchTrackingEnabled, createdBy: userId, currency: CURRENCY,
-    });
-    const savedSale = await sale.save({ session });
-
-    if (savedSale.paymentMethod === 'Credit') {
-        const creditRecord = new Credit({
-            sale: savedSale._id, shop: savedSale.shop, customerName: savedSale.customerName, customerContact, totalAmount: savedSale.total, outstandingBalance: savedSale.total, createdBy: userId,
-        });
-        await creditRecord.save({ session });
-        savedSale.credit = creditRecord._id;
-        await savedSale.save({ session });
-    }
-    
-    await session.commitTransaction();
+    await ensureSaleCounter();
+    const savedSale = await stock.runInTransaction((session) => recordSale(session, { user: req.user, body: req.body || {} }));
     res.status(201).json({ success: true, data: savedSale });
-
   } catch (error) {
-    await session.abortTransaction();
+    if (error instanceof stock.StockError) {
+      return res.status(error.status).json({ success: false, error: error.message });
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ success: false, error: error.message });
+    }
     console.error('Sale creation error:', error);
-    res.status(400).json({ success: false, error: error.message });
-  } finally {
-    session.endSession();
+    res.status(500).json({ success: false, error: 'Sale failed' });
   }
 };
 /**
@@ -162,8 +54,10 @@ exports.getSales = async (req, res) => {
       };
     }
     
+    // Limit to the user's shops; a requested shop outside them matches nothing.
+    Object.assign(filter, shopScope(req.user));
     if (shop) {
-      filter.shop = shop;
+      filter.shop = canAccessShop(req.user, shop) ? shop : { $in: [] };
     }
     
     if (batchTracking) {
@@ -176,7 +70,7 @@ exports.getSales = async (req, res) => {
       // is not found, the populated field will be `null` instead of crashing the query.
       .populate('customer') // Populates the entire customer document
       .populate('items.product') // Populates the product within each item
-      .populate('createdBy') // Populates the entire user document
+      .populate('createdBy', 'username email role') // never the password hash
       .populate('shop') // Also populate the shop for display
       .sort({ createdAt: -1 });
     // --- END OF CORRECTION ---
@@ -210,10 +104,11 @@ exports.getSale = async (req, res) => {
       .populate('customer', 'name phone email')
       .populate('items.product', 'name sku currentSellPrice')
       .populate('items.batch', 'batchNumber buyPrice')
-      .populate('createdBy', 'name')
+      .populate('createdBy', 'username')
       .populate('shop', 'name location');
     
-    if (!sale) {
+    // Sales in other shops are reported as not found.
+    if (!sale || !canAccessShop(req.user, sale.shop?._id || sale.shop)) {
       return res.status(404).json({
         success: false,
         error: 'Sale not found'
@@ -241,44 +136,51 @@ exports.getProductBatches = async (req, res) => {
   try {
     const { productId } = req.params;
     const { shop } = req.query;
-    
+
     if (!shop) {
-      throw new Error('Shop ID is required');
+      return res.status(400).json({ success: false, error: 'Shop ID is required' });
     }
-    
-    // Find inventory with batches for this product in the specified shop
-    const inventory = await Inventory.findOne({
-      product: productId,
-      shop
-    }).populate('batchBreakdown.batch', 'batchNumber currentPrice buyPrice');
-    
-    if (!inventory) {
-      return res.status(200).json({
-        success: true,
-        data: []
-      });
+    if (!canAccessShop(req.user, shop)) {
+      return res.status(403).json({ success: false, error: 'Not authorized to access this shop' });
     }
-    
-    // Filter batches with available quantity
-    const availableBatches = inventory.batchBreakdown
-      .filter(b => b.pieces > 0)
-      .map(b => ({
-        batchId: b.batch._id,
-        batchNumber: b.batch.batchNumber,
-        currentPrice: b.batch.currentPrice,
-        buyPrice: b.batch.buyPrice,
-        availableQuantity: b.pieces
-      }));
-    
-    res.status(200).json({
-      success: true,
-      data: availableBatches
-    });
+    if (!mongoose.Types.ObjectId.isValid(productId) || !mongoose.Types.ObjectId.isValid(shop)) {
+      return res.status(400).json({ success: false, error: 'Invalid product or shop ID' });
+    }
+
+    // Shop stock is kept in InventoryShop, per batch number (read only here).
+    const [inventory, product] = await Promise.all([
+      InventoryShop.findOne({ product: productId, shop }).lean(),
+      Product.findById(productId).select('currentSellPrice').lean(),
+    ]);
+    if (!inventory || !product) {
+      return res.status(200).json({ success: true, data: [] });
+    }
+
+    const batchNumbers = [...new Set(inventory.batchBreakdown.map(b => b.batchNumber))];
+    const invoiceItems = await InvoiceItem.find({ product: productId, batchNumber: { $in: batchNumbers } })
+      .select('batchNumber buyPrice')
+      .lean();
+    const buyPriceByBatch = Object.fromEntries(invoiceItems.map(i => [i.batchNumber, i.buyPrice]));
+
+    const totals = {};
+    for (const b of inventory.batchBreakdown) {
+      const pieces = (b.packs || 0) * (b.packSize || 1) + (b.pieces || 0);
+      if (pieces <= 0) continue;
+      totals[b.batchNumber] = (totals[b.batchNumber] || 0) + pieces;
+    }
+
+    const availableBatches = Object.entries(totals).map(([batchNumber, availableQuantity]) => ({
+      batchId: batchNumber, // batches are identified by number in shop stock
+      batchNumber,
+      currentPrice: product.currentSellPrice || 0,
+      buyPrice: buyPriceByBatch[batchNumber] ?? null,
+      availableQuantity,
+    }));
+
+    res.status(200).json({ success: true, data: availableBatches });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    console.error('Error fetching product batches:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch batches' });
   }
 };
 
@@ -300,6 +202,10 @@ exports.getTodaysSales = async (req, res) => {
         success: false, 
         error: 'Invalid shop ID format' 
       });
+    }
+
+    if (!canAccessShop(req.user, shop)) {
+      return res.status(403).json({ success: false, error: 'Not authorized to access this shop' });
     }
 
     const today = new Date();

@@ -75,7 +75,6 @@ const inventoryStoreSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true,
-  index: { product: 1, store: 1 },
   toJSON: { virtuals: true },
   toObject: { virtuals: true }
 });
@@ -96,5 +95,9 @@ inventoryStoreSchema.virtual('batchBreakdown.totalPieces').get(function() {
     totalPieces: (batch.packs * batch.packSize) + batch.pieces
   }));
 });
+
+// One stock record per product and store (duplicates would split the stock count).
+// Existing duplicates make this index fail to build: `npm run stock:check` reports them.
+inventoryStoreSchema.index({ product: 1, store: 1 }, { unique: true });
 
 module.exports = mongoose.model('InventoryStore', inventoryStoreSchema);

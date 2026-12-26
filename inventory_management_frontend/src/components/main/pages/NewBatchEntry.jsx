@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom'; // Add this at the top
 import api from '../../../api';
+import { amount } from '../../../utils/priceFormat';
 
 import { FaMinus, FaPlus, FaSave, FaSpinner, FaTrash } from 'react-icons/fa';
 import './NewBatchEntry.css';
@@ -8,7 +9,7 @@ import './NewBatchEntry.css';
 const NewBatchEntry = () => {
   const { invoiceId } = useParams();
   const [isEditMode, setIsEditMode] = useState(false);
-  const [originalInvoiceData, setOriginalInvoiceData] = useState(null);
+  const [, setOriginalInvoiceData] = useState(null);
   const [formData, setFormData] = useState({
     supplierName: '',
     invoiceNumber: '',
@@ -24,7 +25,6 @@ const NewBatchEntry = () => {
   const [systemSettings, setSystemSettings] = useState({ vatRate: 0, currency: '' });
   const [suppliers, setSuppliers] = useState([]);
   const [products, setProducts] = useState([]);
-  const [vatRate, setVatRate] = useState(0.15);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -262,7 +262,7 @@ const handleSubmit = async (e) => {
 
     setSubmitSuccess(true);
     setTimeout(() => {
-      navigate(isEditMode ? `/invoices/edit/${invoiceId}` : '/invoices');
+      navigate(isEditMode ? `/owner/dashboard/invoices/edit/${invoiceId}` : '/owner/dashboard/invoices');
     }, 1500);
     
     } catch (error) {
@@ -304,9 +304,19 @@ const handleSubmit = async (e) => {
 
       return (
         <div className="dashboard-page">
-          <h1 className="page-title">
-            {isEditMode ? 'Edit Invoice' : 'New Invoice (Purchase) Entry'}
-          </h1>
+          <div className="page-header">
+            <div>
+              <h1 className="page-title">
+                {isEditMode ? 'Edit purchase invoice' : 'New purchase invoice'}
+              </h1>
+              <p className="page-subtitle">Record stock bought from a supplier. Place it in a store once the invoice is saved.</p>
+            </div>
+            <div className="page-actions">
+              <button type="button" className="btn" onClick={() => navigate('/owner/dashboard/invoices')}>
+                All invoices
+              </button>
+            </div>
+          </div>
           
           {submitError && <div className="alert alert-error">{submitError}</div>}
           {submitSuccess && (
@@ -468,8 +478,8 @@ const handleSubmit = async (e) => {
                 <div className="item-totals">
               {/* ... */}
               {/* --- MODIFIED: Display fetched currency --- */}
-              <span>Item Total: {systemSettings.currency} {itemsWithTotals[index]?.itemTotal?.toFixed(2)}</span>
-              <span>With VAT: {systemSettings.currency} {itemsWithTotals[index]?.itemTotalWithVat?.toFixed(2)}</span>
+              <span>Item Total: {systemSettings.currency} {amount(itemsWithTotals[index]?.itemTotal)}</span>
+              <span>With VAT: {systemSettings.currency} {amount(itemsWithTotals[index]?.itemTotalWithVat)}</span>
             </div>
           </div>
             ))}
@@ -485,14 +495,15 @@ const handleSubmit = async (e) => {
             <div className="invoice-totals">
               <div className="total-row">
                 <span>Subtotal:</span>
-                <span>{systemSettings.currency} {subtotal.toFixed(2)}</span>              </div>
+                <span>{systemSettings.currency} {amount(subtotal)}</span>
+              </div>
               <div className="total-row">
                 <span>VAT ({(systemSettings.vatRate * 100).toFixed(0)}%):</span>
-                <span>{vatAmount.toFixed(2)}</span>
+                <span>{systemSettings.currency} {amount(vatAmount)}</span>
               </div>
               <div className="total-row grand-total">
                 <span>Total:</span>
-                <span>{systemSettings.currency} {total.toFixed(2)}</span>
+                <span>{systemSettings.currency} {amount(total)}</span>
               </div>
             </div>
             <div className="form-actions">
@@ -509,16 +520,6 @@ const handleSubmit = async (e) => {
             </button>
             </div>
           </form>
-          <div className="invoice-actions">
-            <button
-              type="button"
-              className="view-invoices-btn"
-              onClick={() => navigate('/owner/dashboard/invoices')}
-            >
-              📄 View Invoices
-            </button>
-            
-          </div>
           
         </div>
       );

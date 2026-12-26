@@ -210,12 +210,11 @@ const TransferToShops = () => {
       notes: formData.notes
     };
 
-    let response;
     if (isEditMode && transferId) {
-      response = await api.put(`/transfers/${transferId}`, payload);
+      await api.put(`/transfers/${transferId}`, payload);
       setSuccess('Transfer updated successfully!');
     } else {
-      response = await api.post('/transfers', payload);
+      await api.post('/transfers', payload);
       setSuccess('Transfer created successfully!');
     }
     
@@ -276,9 +275,19 @@ const TransferToShops = () => {
 
   return (
     <div className="dashboard-page">
-      <h1 className="page-title">
-        {isEditMode ? 'Edit Transfer' : 'Transfer Inventory'}
-      </h1>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">
+            {isEditMode ? 'Edit transfer' : 'Transfer stock to a shop'}
+          </h1>
+          <p className="page-subtitle">Move stock from a store to one of your shops.</p>
+        </div>
+        <div className="page-actions">
+          <button type="button" className="btn" onClick={() => navigate('/owner/dashboard/transfers/records')}>
+            <FaHistory /> Transfer history
+          </button>
+        </div>
+      </div>
       
 {error && (
   <div className={`alert ${error.includes('partially completed') ? 'alert-warning' : 'alert-error'}`}>
@@ -483,15 +492,6 @@ const TransferToShops = () => {
         </div>
       </form>
 
-      <div className="transfer-actions">
-        <button
-          type="button"
-          className="view-transfers-btn"
-          onClick={() => navigate('/owner/dashboard/transfers/records')}
-        >
-          <FaHistory /> View Transfer History
-        </button>
-      </div>
     </div>
   );
 };

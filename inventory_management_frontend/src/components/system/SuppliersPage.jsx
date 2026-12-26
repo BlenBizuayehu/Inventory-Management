@@ -112,8 +112,10 @@ const SuppliersPage = () => {
   return (
     <div className="dashboard-page">
       <div className="page-header">
-        
-        <h1 className="page-title">Manage Suppliers</h1>
+        <div>
+          <h1 className="page-title">Suppliers</h1>
+          <p className="page-subtitle">Companies you buy stock from. They appear when you record a purchase invoice.</p>
+        </div>
         <button 
           onClick={() => navigate(-1)} 
           className="back-button"

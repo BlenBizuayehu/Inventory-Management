@@ -40,12 +40,6 @@ useEffect(() => {
        console.log('Existing placements data:', existingPlacements);
       console.log('Stores data:', stores);
       
-      // Create store map for quick lookup
-      const storeMap = stores.reduce((map, store) => {
-        map[store._id] = store.name;
-        return map;
-      }, {});
-
       // Initialize placements with calculated quantities
       const updatedPlacements = invoiceItems.map(item => {
         const product = item.product || {};
@@ -54,7 +48,8 @@ useEffect(() => {
           Math.max(1, Number(product.packSize) || 1)
         );
         const quantityBought = Number(item.quantityBought) || 0;
-        const totalPieces = quantityBought * packSize;
+        // Pack-mode lines are bought in packs, piece-mode lines in pieces (as the server counts).
+        const totalPieces = item.unitMode === 'pack' ? quantityBought * packSize : quantityBought;
 
         console.log('Placement store IDs:', existingPlacements.map(p => p.store));
 console.log('Available store IDs:', stores.map(s => s._id));
@@ -188,7 +183,7 @@ const handleSubmit = async () => {
         </div>
       );
     } else {
-      setError(err.response?.data?.message || err.message || 'Submission failed. Please try again.');
+      setError(err.response?.data?.error || err.response?.data?.message || err.message || 'Submission failed. Please try again.');
     }
   } finally {
     setIsLoading(false);

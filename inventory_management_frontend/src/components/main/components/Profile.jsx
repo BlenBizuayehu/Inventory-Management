@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { FaCamera, FaEdit, FaLock, FaSave, FaUser } from 'react-icons/fa';
-import api, { API_BASE_URL } from '../../../api'; // Import API_BASE_URL
+import { useEffect, useState } from 'react';
+import { FaEdit, FaLock, FaSave, FaUser } from 'react-icons/fa';
+import api from '../../../api';
 import './Profile.css';
 
 const Profile = () => {
@@ -9,7 +9,6 @@ const Profile = () => {
     username: '',
     email: '',
     showInTeam: false,
-    profileImage: ''
   });
 
   // --- THIS IS A KEY FIX ---
@@ -22,7 +21,6 @@ const Profile = () => {
 
   const [message, setMessage] = useState({ text: '', type: '' });
   const [loading, setLoading] = useState(false);
-  const fileInputRef = useRef(null);
 
   // A single, reliable function to fetch user data
   const fetchCurrentUser = async () => {
@@ -33,10 +31,8 @@ const Profile = () => {
         username: user.username,
         email: user.email,
         showInTeam: user.showInTeam,
-        // Construct the full URL for display
-        profileImage: user.profileImage ? `${API_BASE_URL}${user.profileImage}` : ''
       });
-    } catch (error) {
+    } catch {
       handleDisplayMessage('Failed to load profile data.', 'error');
     }
   };
@@ -89,31 +85,6 @@ const Profile = () => {
     }
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setLoading(true);
-    try {
-      const uploadFormData = new FormData();
-      uploadFormData.append('image', file);
-      
-      const response = await api.post('/users/me/upload-image', uploadFormData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      // --- FIX: Update the profileImage state with the new full URL ---
-      setFormData(prev => ({
-        ...prev,
-        profileImage: `${API_BASE_URL}${response.data.data.profileImage}`
-      }));
-      handleDisplayMessage('Profile image updated', 'success');
-    } catch (error) {
-      handleDisplayMessage(error.response?.data?.error || 'Failed to upload image', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handlePasswordChange = async (e) => {
     e.preventDefault(); // This is a form, so prevent default submission
     
@@ -136,25 +107,15 @@ const Profile = () => {
     }
   };
 
-  const triggerFileInput = () => {
-    fileInputRef.current.click();
-  };
-
   return (
     <div className="profile-page-container">
       <div className="profile-page-card">
         {/* Profile Image Section */}
         <div className="profile-page-image-section">
+          {/* Profile photos are disabled until private image storage exists (they are personal data). */}
           <div className="image-wrapper">
-            {formData.profileImage ? (
-              <img src={formData.profileImage} alt="Profile" className="profile-page-image" />
-            ) : (
-              <div className="profile-page-image-placeholder"><FaUser size={48} /></div>
-            )}
-            <button className="upload-btn" onClick={triggerFileInput} disabled={loading}>
-              <FaCamera /> Change
-            </button>
-            <input type="file" ref={fileInputRef} accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
+            <div className="profile-page-image-placeholder"><FaUser size={48} /></div>
+            <p className="profile-photo-note">Profile photos are currently disabled.</p>
           </div>
         </div>
 

@@ -1,0 +1,246 @@
+{
+  "_notice": "ILLUSTRATIVE DEMO PRICES ONLY. These ETB amounts are invented for demonstrations and are not TotalEnergies or market prices. They are used only by the removable demo seeder, never by the catalogue import. Prices are per piece (one container).",
+  "currency": "ETB",
+  "prices": {
+    "te-eth-quartz-5000-sl-20w-50": {
+      "referencePurchasePrice": 1100,
+      "sellPrice": 1375
+    },
+    "te-eth-quartz-9000-egy-mvp-5w-40": {
+      "referencePurchasePrice": 1140,
+      "sellPrice": 1425
+    },
+    "te-eth-quartz-ineo-htc-5w-30": {
+      "referencePurchasePrice": 1180,
+      "sellPrice": 1475
+    },
+    "te-eth-quartz-ineo-mdc-5w-30": {
+      "referencePurchasePrice": 1220,
+      "sellPrice": 1525
+    },
+    "te-eth-rubia-tir-7400-15w-40": {
+      "referencePurchasePrice": 1110,
+      "sellPrice": 1390
+    },
+    "te-eth-rubia-tir-8800-10w-40": {
+      "referencePurchasePrice": 950,
+      "sellPrice": 1190
+    },
+    "te-eth-rubia-sx-10w": {
+      "referencePurchasePrice": 990,
+      "sellPrice": 1240
+    },
+    "te-eth-rubia-sx-30": {
+      "referencePurchasePrice": 1030,
+      "sellPrice": 1290
+    },
+    "te-eth-rubia-sx-40": {
+      "referencePurchasePrice": 1070,
+      "sellPrice": 1340
+    },
+    "te-eth-rubia-sx-50": {
+      "referencePurchasePrice": 1110,
+      "sellPrice": 1390
+    },
+    "te-eth-hi-perf-4t-500-20w-50-sl": {
+      "referencePurchasePrice": 650,
+      "sellPrice": 810
+    },
+    "te-eth-hi-perf-2t-sport": {
+      "referencePurchasePrice": 690,
+      "sellPrice": 860
+    },
+    "te-eth-fluidmatic-atx": {
+      "referencePurchasePrice": 980,
+      "sellPrice": 1225
+    },
+    "te-eth-fluidmatic-d3": {
+      "referencePurchasePrice": 1020,
+      "sellPrice": 1275
+    },
+    "te-eth-fluidmatic-diii-mv": {
+      "referencePurchasePrice": 1060,
+      "sellPrice": 1325
+    },
+    "te-eth-transtec-4-85w-90": {
+      "referencePurchasePrice": 900,
+      "sellPrice": 1125
+    },
+    "te-eth-transtec-4-85w-140": {
+      "referencePurchasePrice": 940,
+      "sellPrice": 1175
+    },
+    "te-eth-transtec-5-80w-90": {
+      "referencePurchasePrice": 980,
+      "sellPrice": 1225
+    },
+    "te-eth-transtec-5-85w-140": {
+      "referencePurchasePrice": 1020,
+      "sellPrice": 1275
+    },
+    "te-eth-traxium-dual-9-fe-75w-90": {
+      "referencePurchasePrice": 1060,
+      "sellPrice": 1325
+    },
+    "te-eth-dynatrans-ac-10w": {
+      "referencePurchasePrice": 1000,
+      "sellPrice": 1250
+    },
+    "te-eth-dynatrans-ac-30": {
+      "referencePurchasePrice": 1040,
+      "sellPrice": 1300
+    },
+    "te-eth-dynatrans-ac-50": {
+      "referencePurchasePrice": 1080,
+      "sellPrice": 1350
+    },
+    "te-eth-dynatrans-acx-10w": {
+      "referencePurchasePrice": 1120,
+      "sellPrice": 1400
+    },
+    "te-eth-dynatrans-acx-30": {
+      "referencePurchasePrice": 1160,
+      "sellPrice": 1450
+    },
+    "te-eth-dynatrans-acx-50": {
+      "referencePurchasePrice": 1000,
+      "sellPrice": 1250
+    },
+    "te-eth-dynatrans-mpv": {
+      "referencePurchasePrice": 1040,
+      "sellPrice": 1300
+    },
+    "te-eth-dynatrans-mpx": {
+      "referencePurchasePrice": 1080,
+      "sellPrice": 1350
+    },
+    "te-eth-hbf-4": {
+      "referencePurchasePrice": 620,
+      "sellPrice": 775
+    },
+    "te-eth-coolelf-auto-supra-260c": {
+      "referencePurchasePrice": 660,
+      "sellPrice": 825
+    },
+    "te-eth-lhm-plus": {
+      "referencePurchasePrice": 500,
+      "sellPrice": 625
+    },
+    "te-eth-flushing-oil": {
+      "referencePurchasePrice": 540,
+      "sellPrice": 675
+    },
+    "te-eth-multis-ep-00": {
+      "referencePurchasePrice": 780,
+      "sellPrice": 975
+    },
+    "te-eth-multis-ep-2": {
+      "referencePurchasePrice": 820,
+      "sellPrice": 1025
+    },
+    "te-eth-multis-ep-3": {
+      "referencePurchasePrice": 860,
+      "sellPrice": 1075
+    },
+    "te-eth-multis-ms-2": {
+      "referencePurchasePrice": 700,
+      "sellPrice": 875
+    },
+    "te-eth-multis-complex-ep-2": {
+      "referencePurchasePrice": 740,
+      "sellPrice": 925
+    },
+    "te-eth-multis-complex-ep-3": {
+      "referencePurchasePrice": 780,
+      "sellPrice": 975
+    },
+    "te-eth-carter-ep-68": {
+      "referencePurchasePrice": 1170,
+      "sellPrice": 1460
+    },
+    "te-eth-carter-ep-100": {
+      "referencePurchasePrice": 1210,
+      "sellPrice": 1510
+    },
+    "te-eth-carter-ep-150": {
+      "referencePurchasePrice": 1050,
+      "sellPrice": 1310
+    },
+    "te-eth-carter-ep-220": {
+      "referencePurchasePrice": 1090,
+      "sellPrice": 1360
+    },
+    "te-eth-carter-ep-320": {
+      "referencePurchasePrice": 1130,
+      "sellPrice": 1410
+    },
+    "te-eth-carter-ep-460": {
+      "referencePurchasePrice": 1170,
+      "sellPrice": 1460
+    },
+    "te-eth-carter-ep-680": {
+      "referencePurchasePrice": 1210,
+      "sellPrice": 1510
+    },
+    "te-eth-azolla-zs-22": {
+      "referencePurchasePrice": 850,
+      "sellPrice": 1060
+    },
+    "te-eth-azolla-zs-32": {
+      "referencePurchasePrice": 890,
+      "sellPrice": 1110
+    },
+    "te-eth-azolla-zs-46": {
+      "referencePurchasePrice": 930,
+      "sellPrice": 1160
+    },
+    "te-eth-azolla-zs-68": {
+      "referencePurchasePrice": 970,
+      "sellPrice": 1210
+    },
+    "te-eth-azolla-zs-100": {
+      "referencePurchasePrice": 1010,
+      "sellPrice": 1260
+    },
+    "te-eth-equivis-zs-15": {
+      "referencePurchasePrice": 850,
+      "sellPrice": 1060
+    },
+    "te-eth-equivis-zs-32": {
+      "referencePurchasePrice": 890,
+      "sellPrice": 1110
+    },
+    "te-eth-equivis-zs-46": {
+      "referencePurchasePrice": 930,
+      "sellPrice": 1160
+    },
+    "te-eth-equivis-zs-68": {
+      "referencePurchasePrice": 970,
+      "sellPrice": 1210
+    },
+    "te-eth-dacnis-46": {
+      "referencePurchasePrice": 1310,
+      "sellPrice": 1640
+    },
+    "te-eth-dacnis-68": {
+      "referencePurchasePrice": 1150,
+      "sellPrice": 1440
+    },
+    "te-eth-dacnis-100": {
+      "referencePurchasePrice": 1190,
+      "sellPrice": 1490
+    },
+    "te-eth-dacnis-150": {
+      "referencePurchasePrice": 1230,
+      "sellPrice": 1540
+    },
+    "te-eth-preslia-32": {
+      "referencePurchasePrice": 1320,
+      "sellPrice": 1650
+    },
+    "te-eth-preslia-46": {
+      "referencePurchasePrice": 1360,
+      "sellPrice": 1700
+    }
+  }
+}

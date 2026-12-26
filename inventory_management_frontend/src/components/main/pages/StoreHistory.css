@@ -21,7 +21,7 @@
 }
 
 .header-icon {
-  color: #3498db;
+  color: var(--c-blue);
 }
 
 .filter-controls {
@@ -47,7 +47,7 @@
 }
 
 .filter-button.active {
-  background: #3498db;
+  background: var(--c-blue);
   color: white;
 }
 
@@ -64,7 +64,7 @@
   display: flex;
   gap: 15px;
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-  border-left: 4px solid #3498db;
+  border-left: 4px solid var(--c-blue);
 }
 
 .activity-item.transfer {
@@ -172,7 +172,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #3498db;
+  color: var(--c-blue);
 }
 
 .user-icon {
@@ -212,7 +212,7 @@
 .loading {
   text-align: center;
   padding: 40px;
-  color: #3498db;
+  color: var(--c-blue);
 }
 
 .error-message {

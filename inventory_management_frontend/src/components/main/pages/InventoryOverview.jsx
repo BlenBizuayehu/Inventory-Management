@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
-  FaChartPie,
-  FaExchangeAlt,
   FaHistory,
-  FaOilCan,
   FaShopify,
   FaShoppingCart,
   FaWarehouse
 } from 'react-icons/fa';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import api from '../../../api';
 import { useShop } from '../../../context/shopContext';
+import DashboardHome from './DashboardHome';
 import './InventoryOverview.css';
 
 const InventoryOverview = () => {
@@ -29,19 +27,10 @@ const InventoryOverview = () => {
   const [selectedShop, setSelectedShop] = useState('');
   const [stores, setStores] = useState([]);
   const [shops, setShops] = useState([]);
-  const navigate = useNavigate();
   
   // Use shop context
-  const { currentShop, userShops, userRole, loading: shopContextLoading, hasFullAccess, debugInfo } = useShop();
+  const { currentShop, userShops, userRole, loading: shopContextLoading, hasFullAccess } = useShop();
   
-  const [inventoryStats, setInventoryStats] = useState([
-    { title: "Total Products", value: 0, icon: <FaOilCan />, path: "/owner/dashboard/products", color: "bg-blue-500" },
-    { title: "Low Stock Items", value: 0, icon: <FaChartPie />, path: "/owner/dashboard/inventory/low-stock", color: "bg-orange-500" },
-    { title: "Warehouses", value: 0, icon: <FaWarehouse />, path: "/owner/dashboard/stores", color: "bg-green-500" },
-    { title: "Shops", value: 0, icon: <FaShopify />, path: "/owner/dashboard/shops", color: "bg-purple-500" }
-  ]);
-  
-  const [recentActivities, setRecentActivities] = useState([]);
 
   // DEBUG: Log context information
   
@@ -78,23 +67,6 @@ const InventoryOverview = () => {
     return canView;
   };
 
-  // Helper function to generate activity descriptions
-  const getActivityDescription = (activity) => {
-    if (activity.activityType === 'sale') {
-      return `Sale at ${activity.shop?.name || 'Shop'}`;
-    } else if (activity.activityType === 'transfer') {
-      return `Transfer from ${activity.source?.name || 'Store'} to ${activity.shop?.name || 'Shop'}`;
-    } else if (activity.activityType === 'receipt') {
-      return `Receipt at ${activity.shop?.name || 'Shop'}`;
-    } else {
-      return `Inventory activity at ${activity.shop?.name || 'Location'}`;
-    }
-  };
-
-  const handleStatCardClick = (path) => {
-    console.log('Clicked stat card with path:', path);
-    navigate(path);
-  };
 
   // Fetch store inventory with access control - OWNER/ADMIN ONLY
   const fetchStoreInventory = async (storeId) => {
@@ -125,12 +97,6 @@ const InventoryOverview = () => {
       });
 
       setStoreInventory(processedInventory);
-
-      // Update low stock count
-      const lowStockCount = processedInventory.filter(item => item.totalQuantity < 10).length;
-      setInventoryStats(prev => prev.map(stat => 
-        stat.title === "Low Stock Items" ? { ...stat, value: lowStockCount } : stat
-      ));
 
     } catch (error) {
       console.error('Error fetching store inventory:', error);
@@ -188,101 +154,36 @@ const InventoryOverview = () => {
     }
   };
 
-  // Fetch all initial data with shop-based filtering
+  // Stores and shops for the inventory tabs, with default selections the user may access.
   useEffect(() => {
-    const fetchInitialData = async () => {
-      if (shopContextLoading) {
-        console.log('Shop context still loading...');
-        return;
-      }
-
-      console.log('Fetching initial data...');
-      console.log('User has full access:', hasFullAccess);
-      console.log('User role:', userRole);
-      console.log('Can view store inventory:', canViewStoreInventory());
-
+    if (shopContextLoading) return;
+    let live = true;
+    const fetchLocations = async () => {
       try {
-        // Fetch stores and shops from your actual endpoints
-        const [storesResponse, shopsResponse, productsResponse] = await Promise.all([
-          api.get('/stores'),
-          api.get('/shops'),
-          api.get('/products')
-        ]);
-
+        const [storesResponse, shopsResponse] = await Promise.all([api.get('/stores'), api.get('/shops')]);
+        if (!live) return;
         const storesData = storesResponse.data.data || storesResponse.data || [];
         const shopsData = shopsResponse.data.data || shopsResponse.data || [];
-        const productsData = productsResponse.data.data || productsResponse.data || [];
-
         setStores(storesData);
         setShops(shopsData);
 
-        // Filter shops based on user access
-        const accessibleShops = getAccessibleShops();
-
-        console.log('Accessible shops count:', accessibleShops.length);
-
-        // Update stats with accessible data
-        setInventoryStats(prevStats => prevStats.map(stat => {
-          if (stat.title === "Total Products") {
-            return { ...stat, value: productsData.length };
-          } else if (stat.title === "Warehouses") {
-            // Only show warehouses count for owners/admins
-            return { 
-              ...stat, 
-              value: canViewStoreInventory() ? storesData.length : 0 
-            };
-          } else if (stat.title === "Shops") {
-            return { ...stat, value: accessibleShops.length };
-          }
-          return stat;
-        }));
-
-        // Set default selections based on access
-        if (accessibleShops.length > 0) {
-          const defaultShop = currentShop 
-            ? accessibleShops.find(shop => shop._id === currentShop.shopId)
-            : accessibleShops[0];
-          
-          if (defaultShop) {
-            setSelectedShop(defaultShop._id);
-            console.log('Default shop set to:', defaultShop.name);
-          }
+        const accessible = hasFullAccess
+          ? shopsData
+          : shopsData.filter((shop) => userShops.some((userShop) => userShop.shopId === shop._id));
+        const defaultShop = (currentShop && accessible.find((shop) => shop._id === currentShop.shopId)) || accessible[0];
+        if (defaultShop) setSelectedShop((prev) => prev || defaultShop._id);
+        if ((userRole === 'owner' || userRole === 'admin') && storesData.length > 0) {
+          setSelectedStore((prev) => prev || storesData[0]._id);
         }
-
-        // Only set default store for owners/admins
-        if (canViewStoreInventory() && storesData.length > 0) {
-          setSelectedStore(storesData[0]._id);
-        }
-
-        // Fetch recent activities
-        try {
-          const activitiesResponse = await api.get('/inventory/activities?limit=5');
-          const activitiesData = activitiesResponse.data.data || activitiesResponse.data || [];
-          
-          setRecentActivities(activitiesData.slice(0, 5).map(activity => ({
-            type: activity.activityType || 'transfer',
-            description: getActivityDescription(activity),
-            date: activity.date || activity.createdAt
-          })));
-        } catch (error) {
-          console.log('Could not fetch activities, using empty array');
-          setRecentActivities([]);
-        }
-
       } catch (error) {
-        console.error('Error fetching initial data:', error);
+        console.error('Error fetching stores and shops:', error);
       } finally {
-        setIsLoading(prev => ({ 
-          ...prev, 
-          stores: false, 
-          shops: false,
-          stats: false 
-        }));
+        if (live) setIsLoading((prev) => ({ ...prev, stores: false, shops: false, stats: false }));
       }
     };
-
-    fetchInitialData();
-  }, [shopContextLoading, currentShop, userShops, hasFullAccess, userRole, shops]);
+    fetchLocations();
+    return () => { live = false; };
+  }, [shopContextLoading, currentShop, userShops, hasFullAccess, userRole]);
 
   useEffect(() => {
     if (activeTab === 'stores' && selectedStore && canViewStoreInventory()) {
@@ -389,7 +290,7 @@ const InventoryOverview = () => {
             month: 'short',
             day: 'numeric'
           });
-    } catch (e) {
+    } catch {
       return 'Invalid Date';
     }
   };
@@ -404,7 +305,7 @@ const InventoryOverview = () => {
 
   return (
     <div className="dashboard-page">
-      <h1 className="page-title">Inventory Overview</h1>
+      {activeTab !== 'overview' && <h1 className="page-title">Inventory</h1>}
       
       {/* Display current shop context */}
       {currentShop && (
@@ -448,54 +349,7 @@ const InventoryOverview = () => {
         )}
       </div>
 
-      {activeTab === 'overview' && (
-        <>
-          <div className="stats-grid">
-            {inventoryStats.map((stat, index) => (
-              <div 
-                key={index} 
-                className={`stat-card ${stat.color} ${stat.title === "Warehouses" && !canViewStores ? 'disabled' : ''}`} 
-                onClick={() => {
-                  if (stat.title === "Warehouses" && !canViewStores) {
-                    return; // Don't navigate if staff tries to click warehouses
-                  }
-                  handleStatCardClick(stat.path);
-                }}
-              >
-                <div className="stat-icon">{stat.icon}</div>
-                <div className="stat-info">
-                  <h3>{stat.title}</h3>
-                  <p>{stat.value}</p>
-                  {stat.title === "Warehouses" && !canViewStores && (
-                    <small className="access-restricted">Owner/Admin only</small>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="recent-activity">
-            <h2>Recent Activity</h2>
-            <div className="activity-list">
-              {recentActivities.length > 0 ? (
-                recentActivities.map((activity, index) => (
-                  <div key={index} className="activity-item">
-                    <span className={`activity-type ${activity.type}`}>
-                      {activity.type === 'transfer' ? <FaExchangeAlt /> : <FaShoppingCart />}
-                    </span>
-                    <div className="activity-details">
-                      <span>{activity.description}</span>
-                      <small>{formatDate(activity.date)}</small>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="no-activities">No recent activities found</div>
-              )}
-            </div>
-          </div>
-        </>
-      )}
+      {activeTab === 'overview' && <DashboardHome />}
 
       {activeTab === 'stores' && canViewStores && (
         <div className="inventory-section">
@@ -657,7 +511,7 @@ const InventoryOverview = () => {
                             </Link>
                             {canAccessShop(selectedShop) && (
                               <Link 
-                                to={`/owner/dashboard/shops/${selectedShop}/record-sale?product=${item.product?._id}`}
+                                to="/owner/dashboard/sales"
                                 className="action-link"
                               >
                                 <FaShoppingCart /> Sale

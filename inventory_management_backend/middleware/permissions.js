@@ -1,21 +1,15 @@
 // middleware/permissions.js
-exports.checkPermission = (requiredPermission) => {
-  return (req, res, next) => {
-    const user = req.user;
-    
-    // Owner has all permissions
-    if (user.role === 'owner') return next();
-    
-    // Check if user has the required permission
-    const [category, action] = requiredPermission.split('.');
-    
-    if (!user.permissions[category] || !user.permissions[category][action]) {
-      return res.status(403).json({
-        success: false,
-        message: 'You do not have permission to perform this action'
-      });
-    }
-    
-    next();
-  };
+const { hasPermission } = require('../utils/access');
+
+exports.checkPermission = (requiredPermission) => (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Not authorized' });
+  }
+  // Owner has all permissions; everyone else needs the explicit flag. Users without a
+  // permissions object are refused instead of crashing the request.
+  if (hasPermission(req.user, requiredPermission)) return next();
+  return res.status(403).json({
+    success: false,
+    message: 'You do not have permission to perform this action',
+  });
 };

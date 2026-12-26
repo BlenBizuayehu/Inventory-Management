@@ -148,7 +148,7 @@
 .add-item-btn {
   width: 100%;
   padding: 10px;
-  background-color: #007bff;
+  background-color: var(--c-blue);
   color: white;
   border: none;
   border-radius: 6px;

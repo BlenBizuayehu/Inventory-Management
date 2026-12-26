@@ -1,19 +1,24 @@
 import { useEffect, useState } from 'react';
-import { FaArrowRight, FaFileInvoice, FaSearch } from 'react-icons/fa';
-import { Link } from 'react-router-dom';
+import { FaFileInvoice, FaSearch } from 'react-icons/fa';
 import api from '../../api';
+import { formatMoney, marginText } from '../../utils/priceFormat';
 import './PricesListPage.css';
 
 const PricesListPage = () => {
   const [groupedPrices, setGroupedPrices] = useState({});
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [currency, setCurrency] = useState('');
 
   useEffect(() => {
     const fetchPrices = async () => {
       try {
-        const response = await api.get('/prices/grouped-by-invoice');
+        const [response, settings] = await Promise.all([
+          api.get('/prices/grouped-by-invoice'),
+          api.get('/settings').catch(() => null),
+        ]);
         setGroupedPrices(response.data.data);
+        setCurrency(settings?.data?.data?.currency || 'ETB');
       } catch (err) {
         console.error('Failed to fetch prices:', err);
       } finally {
@@ -24,7 +29,7 @@ const PricesListPage = () => {
     fetchPrices();
   }, []);
 
-  const filteredInvoices = Object.entries(groupedPrices).filter(([invoiceId, items]) => {
+  const filteredInvoices = Object.entries(groupedPrices).filter(([, items]) => {
     const invoiceNumber = items[0]?.invoice?.invoiceNumber || '';
     const supplierName = items[0]?.invoice?.supplierName || '';
     const search = searchTerm.toLowerCase();
@@ -37,17 +42,26 @@ const PricesListPage = () => {
   return (
     <div className="prices-list-container">
       <div className="page-header">
-        <h1><FaFileInvoice /> Product Prices by Batch</h1>
+        <div>
+          <h1><FaFileInvoice /> Prices by batch</h1>
+          <p className="page-subtitle">Buy and sell prices for each batch, grouped by the purchase invoice it came from.</p>
+        </div>
         <div className="search-box">
           <FaSearch className="search-icon" />
           <input
             type="text"
-            placeholder="Search invoices..."
+            placeholder="Search invoice or supplier..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
       </div>
+
+      {filteredInvoices.length === 0 && (
+        <div className="empty-state">
+          {searchTerm ? 'No invoices match your search.' : "No batch prices yet. They are added when sell prices are set for an invoice's items."}
+        </div>
+      )}
 
       <div className="invoice-groups">
         {filteredInvoices.map(([invoiceId, items]) => (
@@ -68,18 +82,10 @@ const PricesListPage = () => {
                     <span className="batch-number">{item.batchNumber}</span>
                   </div>
                   <div className="price-info">
-                    <span className="buy-price">Buy: ${item.buyPrice?.toFixed(2) || '0.00'}</span>
-                    <span className="sell-price">Sell: ${item.sellPrice?.toFixed(2)}</span>
-                    <span className="margin">
-                      Margin: {((item.sellPrice - item.buyPrice) / item.buyPrice * 100).toFixed(2)}%
-                    </span>
+                    <span className="buy-price">Buy: {formatMoney(item.buyPrice, currency)}</span>
+                    <span className="sell-price">Sell: {formatMoney(item.sellPrice, currency)}</span>
+                    <span className="margin">Margin: {marginText(item.sellPrice, item.buyPrice)}</span>
                   </div>
-                  <Link 
-                    to={`/batches/${item.batchId}`} 
-                    className="details-link"
-                  >
-                    <FaArrowRight />
-                  </Link>
                 </div>
               ))}
             </div>

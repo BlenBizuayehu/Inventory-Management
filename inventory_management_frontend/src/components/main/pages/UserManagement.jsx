@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { FaChevronDown, FaChevronUp, FaEdit, FaTrash, FaUser, FaUserPlus, FaUserShield, FaUserTie } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
 import api from '../../../api'; // Adjust path as needed
 import './UserManagement.css';
 
@@ -13,8 +12,6 @@ const UserManagement = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [expandedUserId, setExpandedUserId] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
-  const [imageFile, setImageFile] = useState(null);
-  const navigate = useNavigate();
 
   // Define the base structure for permissions
   const initialPermissions = {
@@ -53,7 +50,7 @@ const UserManagement = () => {
       ]);
       setCurrentUser(currentUserRes.data.data);
       setUsers(usersRes.data.data);
-    } catch (err) {
+    } catch {
       setError('Failed to load user data.');
       // The api.js interceptor will handle the redirect on 401
     } finally {
@@ -134,7 +131,6 @@ const UserManagement = () => {
       username: '', password: '', role: 'staff', email: '', showInTeam: true,
       permissions: JSON.parse(JSON.stringify(initialPermissions))
     });
-    setImageFile(null);
   };
 
   const toggleExpandUser = (userId) => {
@@ -175,9 +171,12 @@ const UserManagement = () => {
   return (
     <div className="dashboard-page">
       <div className="page-header">
-        <h1 className="page-title">User Management</h1>
+        <div>
+          <h1 className="page-title">Users</h1>
+          <p className="page-subtitle">People who can sign in, their roles and what they can see.</p>
+        </div>
         {hasPermission('userManagement.create') && (
-          <button className="action-button" onClick={() => setShowAddModal(true)}>
+          <button className="btn-primary" onClick={() => setShowAddModal(true)}>
             <FaUserPlus /> Add User
           </button>
         )}
@@ -206,7 +205,7 @@ const UserManagement = () => {
                 <tr onClick={() => toggleExpandUser(user._id)} className={`clickable-row ${expandedUserId === user._id ? 'expanded' : ''}`}>
                   <td className="expand-icon">{expandedUserId === user._id ? <FaChevronUp /> : <FaChevronDown />}</td>
                   <td>
-                    {user.profileImage ? <img src={user.profileImage} alt={user.username} className="profile-image" /> : <FaUser className="default-profile-icon" />}
+                    {/* Profile photos are not served (personal data). */}<FaUser className="default-profile-icon" />
                   </td>
                   <td>{user.username}</td>
                   <td>{user.email || '—'}</td>
@@ -267,7 +266,7 @@ const UserManagement = () => {
                             <h4>Permissions for {user.username}</h4>
                             <div className="permissions-list">
                               {Object.entries(user.permissions || {}).map(([category, actions]) => {
-                                const active = Object.entries(actions || {}).filter(([_, v]) => v).map(([k]) => k);
+                                const active = Object.entries(actions || {}).filter(([, v]) => v).map(([k]) => k);
                                 if (active.length === 0) return null;
                                 return (<div key={category}><strong>{category.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:</strong> {active.join(', ')}</div>);
                               })}

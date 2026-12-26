@@ -1,7 +1,4 @@
 const SystemSettings = require('../models/SystemSettings');
-const Invoice = require('../models/Invoice');
-const ProductPrice = require('../models/ProductPrice');
-const Product = require('../models/Product');
 
 // @desc    Get system settings
 // @route   GET /api/settings
@@ -20,107 +17,60 @@ exports.getSettings = async (req, res, next) => {
 
 // @desc    Update system settings
 // @route   PUT /api/settings
-// @access  Private/Admin
+// @access  Owner, or settings.edit
+//
+// Changing the currency never converts stored amounts: every sale and invoice keeps the
+// currency it was recorded in. Product prices have no currency of their own, so after a
+// change they are read in the new currency; the caller must confirm that with
+// confirmCurrencyChange: true and review prices. An exchange rate, if given, is stored for
+// reference only and is not applied to anything.
 exports.updateSettings = async (req, res, next) => {
   try {
-    const currentSettings = await SystemSettings.getSettings();
-    const newCurrency = req.body.currency || currentSettings.currency;
-    const isCurrencyChanging = newCurrency !== currentSettings.currency;
+    const body = req.body || {};
+    const current = await SystemSettings.getSettings();
+    const update = {};
 
-    // Validate exchange rate if currency is changing
-    if (isCurrencyChanging) {
-      if (!req.body.exchangeRate) {
+    if (body.vatRate !== undefined && body.vatRate !== '') {
+      const percent = Number(body.vatRate);
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+        return res.status(400).json({ success: false, error: 'VAT rate must be a percentage between 0 and 100.' });
+      }
+      update.vatRate = percent / 100;
+    }
+    if (body.maxDiscountPercent !== undefined && body.maxDiscountPercent !== '') {
+      const percent = Number(body.maxDiscountPercent);
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+        return res.status(400).json({ success: false, error: 'Maximum discount must be a percentage between 0 and 100.' });
+      }
+      update.maxDiscountPercent = percent;
+    }
+    if (body.language) update.language = String(body.language).slice(0, 10);
+
+    const newCurrency = body.currency ? String(body.currency).trim().toUpperCase() : current.currency;
+    if (!/^[A-Z]{3}$/.test(newCurrency)) {
+      return res.status(400).json({ success: false, error: 'Currency must be a 3-letter code such as ETB.' });
+    }
+    if (newCurrency !== current.currency) {
+      if (body.confirmCurrencyChange !== true) {
         return res.status(400).json({
           success: false,
-          error: 'Exchange rate is required when changing currency'
+          error: 'Changing the currency does not convert existing amounts. Past sales and invoices keep their own currency; current product prices will be read in the new currency. Send confirmCurrencyChange: true to proceed, then review prices.',
         });
       }
+      update.currency = newCurrency;
+    }
+    if (body.exchangeRate !== undefined && body.exchangeRate !== '' && body.exchangeRate !== null) {
+      const rate = Number(body.exchangeRate);
+      if (!Number.isFinite(rate) || rate <= 0) {
+        return res.status(400).json({ success: false, error: 'Exchange rate must be a positive number.' });
+      }
+      update[`exchangeRates.${newCurrency}`] = rate;
+      update.lastCurrencyUpdate = new Date();
     }
 
-    // Prepare update data
-    const updateData = {
-      vatRate: req.body.vatRate ? parseFloat(req.body.vatRate) / 100 : currentSettings.vatRate,
-      currency: newCurrency,
-      language: req.body.language || currentSettings.language
-    };
-
-    // Update exchange rates if provided
-    if (req.body.exchangeRate) {
-      updateData.$set = {
-        [`exchangeRates.${currentSettings.currency}`]: parseFloat(req.body.exchangeRate)
-      };
-    }
-
-    // Update settings
-    const updatedSettings = await SystemSettings.findByIdAndUpdate(
-      currentSettings._id,
-      updateData,
-      { new: true, runValidators: true }
-    );
-
-    // Convert all monetary values if currency changed
-    if (isCurrencyChanging) {
-      await convertSystemCurrency(
-        currentSettings.currency,
-        newCurrency,
-        parseFloat(req.body.exchangeRate)
-      );
-    }
-
-    res.status(200).json({
-      success: true,
-      data: updatedSettings
-    });
+    const updatedSettings = await SystemSettings.findByIdAndUpdate(current._id, { $set: update }, { new: true, runValidators: true });
+    res.status(200).json({ success: true, data: updatedSettings });
   } catch (err) {
     next(err);
   }
 };
-
-// Helper function to convert all monetary values in the system
-async function convertSystemCurrency(oldCurrency, newCurrency, exchangeRate) {
-  try {
-    // Convert invoices
-    await Invoice.updateMany(
-      {},
-      [
-        {
-          $set: {
-            subtotal: { $divide: ["$subtotal", exchangeRate] },
-            vatAmount: { $divide: ["$vatAmount", exchangeRate] },
-            total: { $divide: ["$total", exchangeRate] }
-          }
-        }
-      ]
-    );
-
-    // Convert product prices
-    await ProductPrice.updateMany(
-      {},
-      [
-        {
-          $set: {
-            buyPrice: { $divide: ["$buyPrice", exchangeRate] },
-            sellPrice: { $divide: ["$sellPrice", exchangeRate] }
-          }
-        }
-      ]
-    );
-
-    // Convert product cost prices
-    await Product.updateMany(
-      {},
-      [
-        {
-          $set: {
-            costPrice: { $divide: ["$costPrice", exchangeRate] }
-          }
-        }
-      ]
-    );
-
-    console.log(`Successfully converted all monetary values from ${oldCurrency} to ${newCurrency}`);
-  } catch (error) {
-    console.error('Currency conversion error:', error);
-    throw error;
-  }
-}

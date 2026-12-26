@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { FaBarcode, FaHistory, FaInfoCircle, FaSave, FaSearch, FaShoppingCart, FaSpinner, FaTimes } from 'react-icons/fa';
+import { FaBarcode, FaHistory, FaInfoCircle, FaSave, FaSearch, FaShoppingCart, FaSpinner, FaStore, FaTimes } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
-import api from '../../../api';
+import api, { errorMessage } from '../../../api';
 import './SalesRegister.css';
 
 const SalesRegister = () => {
@@ -12,6 +12,8 @@ const SalesRegister = () => {
   const [saleItems, setSaleItems] = useState([]);
   const [customerName, setCustomerName] = useState('');
   const [customerContact, setCustomerContact] = useState(''); // New state for customer contact
+  const [customerId, setCustomerId] = useState(''); // optional registered customer
+  const [shopCustomers, setShopCustomers] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState('Cash'); // Default to 'Cash'
   const [paymentDetails, setPaymentDetails] = useState('');
   const [notes, setNotes] = useState('');
@@ -25,7 +27,7 @@ const SalesRegister = () => {
   const [success, setSuccess] = useState(null);
   const [packSize, setPackSize] = useState(1);
   const [todaysSales, setTodaysSales] = useState([]);
-  const [dailyTotals, setDailyTotals] = useState({ subtotal: 0, tax: 0, total: 0 });
+  const [, setDailyTotals] = useState({ subtotal: 0, tax: 0, total: 0 });
   const [initialLoading, setInitialLoading] = useState(true);
   const [shopId, setShopId] = useState(null);
   const [shops, setShops] = useState([]);
@@ -40,7 +42,7 @@ const SalesRegister = () => {
         if (res.data.length === 1) {
           setShopId(res.data[0]._id);
         }
-      } catch (err) {
+      } catch {
         setError('Failed to fetch shops');
       } finally {
         setInitialLoading(false);
@@ -52,15 +54,34 @@ const SalesRegister = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await api.get(`/products?keyword=${searchTerm}&limit=10`);
+        const res = await api.get('/products', { params: { search: searchTerm, page: 1, limit: 10 } });
         setProducts(res.data.data);
-      } catch (err) {
+      } catch {
         setError('Failed to fetch products');
       }
     };
     if (searchTerm.length > 2) fetchProducts();
     else setProducts([]);
   }, [searchTerm]);
+
+  // Registered customers of the selected shop (optional on any sale, used for credit accounts).
+  useEffect(() => {
+    setCustomerId('');
+    setShopCustomers([]);
+    if (!shopId) return;
+    api.get('/customers', { params: { shop: shopId, limit: 100 } })
+      .then((res) => setShopCustomers(res.data?.data || []))
+      .catch(() => setShopCustomers([]));
+  }, [shopId]);
+
+  const chooseCustomer = (id) => {
+    setCustomerId(id);
+    const c = shopCustomers.find((x) => x._id === id);
+    if (c) {
+      setCustomerName(c.name);
+      setCustomerContact(c.phone || '');
+    }
+  };
 
   useEffect(() => {
     const fetchTodaysSales = async () => {
@@ -93,7 +114,7 @@ const SalesRegister = () => {
             setSystemSettings(settingsRes.data.data);
         }
 
-      } catch (err) {
+      } catch {
         setError('Failed to fetch initial page data. Please check your connection and refresh.');
       } finally {
         setInitialLoading(false);
@@ -111,7 +132,7 @@ const SalesRegister = () => {
           try {
             const res = await api.get(`/sales/batches/${selectedProduct._id}?shop=${shopId}`);
             setAvailableBatches(res.data.data);
-          } catch (err) {
+          } catch {
             setError('Failed to fetch batches');
           }
         };
@@ -217,6 +238,7 @@ const SalesRegister = () => {
         // Customer info, crucial for credit sales
         customerName: customerName.trim(),
         customerContact: customerContact.trim(),
+        ...(customerId && { customer: customerId }),
         // Map items to the structure the backend expects
         items: saleItems.map(item => ({
           product: item.product,
@@ -237,6 +259,7 @@ const SalesRegister = () => {
       setSaleItems([]);
       setCustomerName('');
       setCustomerContact('');
+      setCustomerId('');
       setDiscount(0);
       setPaymentDetails('');
       setNotes('');
@@ -244,7 +267,7 @@ const SalesRegister = () => {
 
     } catch (err) {
       console.error('Sale creation error:', err);
-      setError(err.response?.data?.error || 'Failed to register sale. Please try again.');
+      setError(errorMessage(err, 'Failed to register sale. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -263,33 +286,45 @@ const SalesRegister = () => {
   if (!shopId && shops.length > 1) {
 
     return (
-      <div className="shop-selection">
-        <h2>Select Shop</h2>
-        <select
-          value={shopId || ''}
-          onChange={(e) => setShopId(e.target.value)}
-          className="shop-select"
-        >
-          <option value="">Select a shop</option>
-          {shops.map(shop => (
-            <option key={shop._id} value={shop._id}>
-              {shop.name} ({shop.location})
-            </option>
-          ))}
-        </select>
+      <div className="sales-register-container">
+        <div className="page-header">
+          <div>
+            <h1><FaShoppingCart /> Register a sale</h1>
+            <p className="page-subtitle">Choose the shop the sale is made from. Stock is taken from that shop.</p>
+          </div>
+          <div className="page-actions">
+            <Link to="/owner/dashboard/sales/all" className="btn">Sales history</Link>
+          </div>
+        </div>
+        <div className="shop-selection panel">
+          <h2>Which shop?</h2>
+          <div className="shop-choice-list">
+            {shops.map(shop => (
+              <button key={shop._id} type="button" className="shop-choice" onClick={() => setShopId(shop._id)}>
+                <FaStore aria-hidden="true" />
+                <span>
+                  <strong>{shop.name}</strong>
+                  {shop.location && <small>{shop.location}</small>}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="sales-register-container">
-      <h2 className="sales-register-title">
-        <FaShoppingCart /> Register Sale
-      </h2>
-
-      <Link to="/owner/dashboard/sales/all" className="view-all-sales-btn">
-                View All Sales
-            </Link>
+      <div className="page-header">
+        <div>
+          <h1 className="sales-register-title"><FaShoppingCart /> Register a sale</h1>
+          <p className="page-subtitle">Add the items sold, then choose how the customer pays.</p>
+        </div>
+        <div className="page-actions">
+          <Link to="/owner/dashboard/sales/all" className="btn">Sales history</Link>
+        </div>
+      </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
@@ -502,6 +537,17 @@ const SalesRegister = () => {
           </div>
 
           {/* Conditional rendering for credit sales */}
+          {shopCustomers.length > 0 && (
+            <div className="form-group">
+              <label htmlFor="sale-customer">Registered customer (optional):</label>
+              <select id="sale-customer" value={customerId} onChange={(e) => chooseCustomer(e.target.value)}>
+                <option value="">Walk-in / not registered</option>
+                {shopCustomers.map((c) => (
+                  <option key={c._id} value={c._id}>{c.name}{c.phone ? ` (${c.phone})` : ''}</option>
+                ))}
+              </select>
+            </div>
+          )}
           {paymentMethod === 'Credit' && (
             <>
               <div className="form-group">
@@ -509,7 +555,7 @@ const SalesRegister = () => {
                 <input
                   type="text"
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(e) => { setCustomerName(e.target.value); setCustomerId(''); }}
                   placeholder="Required for credit"
                   required
                 />
@@ -573,7 +619,7 @@ const SalesRegister = () => {
                 <div className="no-sales">No sales recorded today yet</div>
             ) : (
                 <div className="sales-list">
-                  {todaysSales.map((sale, index) => (
+                  {todaysSales.map((sale) => (
                     <div key={sale._id} className="sale-card">
                       <div className="sale-header">
                         <span className="sale-number">Sale #{sale.saleNumber}</span> {/* Use actual saleNumber */}

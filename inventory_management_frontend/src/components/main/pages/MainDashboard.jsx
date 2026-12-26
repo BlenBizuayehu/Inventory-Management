@@ -1,75 +1,86 @@
-import { Route, Routes } from "react-router-dom";
-import PricesListPage from "../../system/PricesListPage";
-import ProductPrice from "../../system/ProductPrice";
-import SettingsPage from "../../system/SettingsPage";
-import ShopsPage from "../../system/ShopsPage";
-import StoresPage from "../../system/StoresPage";
-import SuppliersPage from "../../system/SuppliersPage";
-import UserShopAssignment from "../../system/UserShopAssignment";
-import Profile from "../components/Profile";
-import AllProductsPage from "../pages/AllProductsPage";
-import AllSalesPage from "../pages/AllSalesPage";
-import BatchPlacement from "../pages/BatchPlacement";
-import InventoryOverview from "../pages/InventoryOverview";
-import InvoicesPage from '../pages/InvoicesPage';
-import NewBatchEntry from "../pages/NewBatchEntry";
-import ProductsPage from "../pages/ProductsPage";
-import ReceivablesPage from "../pages/ReceivablesPage";
-import ReportsPage from "../pages/ReportsPage";
-import ShopHistory from "../pages/ShopHistory";
-import StoreHistory from "../pages/StoreHistory";
-import TransferHistoryPage from "../pages/TransferHistoryPage";
-import TransferRecords from '../pages/TransferRecords';
-import TransferToShops from "../pages/TransferToShops";
-import UserManagement from "../pages/UserManagement";
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import StatusMessage from "../../system/StatusMessage";
+import AppShell from "../components/AppShell";
+import "./MainDashboard.css";
+import NotFound from "../../system/NotFound";
+import ProtectedRoute from "../../system/ProtectedRoute";
 
-import './MainDashboard.css';
-import SalesRegister from "./SalesRegister";
+// Each page is its own chunk, loaded when its route is first opened.
+const CustomerDetail = lazy(() => import("./CustomerDetail"));
+const CustomersPage = lazy(() => import("./CustomersPage"));
+const PricesListPage = lazy(() => import("../../system/PricesListPage"));
+const ProductPrice = lazy(() => import("../../system/ProductPrice"));
+const SettingsPage = lazy(() => import("../../system/SettingsPage"));
+const ShopsPage = lazy(() => import("../../system/ShopsPage"));
+const StoresPage = lazy(() => import("../../system/StoresPage"));
+const SuppliersPage = lazy(() => import("../../system/SuppliersPage"));
+const UserShopAssignment = lazy(() => import("../../system/UserShopAssignment"));
+const Profile = lazy(() => import("../components/Profile"));
+const AllProductsPage = lazy(() => import("../pages/AllProductsPage"));
+const AllSalesPage = lazy(() => import("../pages/AllSalesPage"));
+const BatchPlacement = lazy(() => import("../pages/BatchPlacement"));
+const InventoryOverview = lazy(() => import("../pages/InventoryOverview"));
+const InvoicesPage = lazy(() => import("../pages/InvoicesPage"));
+const NewBatchEntry = lazy(() => import("../pages/NewBatchEntry"));
+const ProductsPage = lazy(() => import("../pages/ProductsPage"));
+const ReceivablesPage = lazy(() => import("../pages/ReceivablesPage"));
+const ReportsPage = lazy(() => import("../pages/ReportsPage"));
+const ShopHistory = lazy(() => import("../pages/ShopHistory"));
+const StoreHistory = lazy(() => import("../pages/StoreHistory"));
+const TransferHistoryPage = lazy(() => import("../pages/TransferHistoryPage"));
+const TransferRecords = lazy(() => import("../pages/TransferRecords"));
+const TransferToShops = lazy(() => import("../pages/TransferToShops"));
+const UserManagement = lazy(() => import("../pages/UserManagement"));
+const SalesRegister = lazy(() => import("./SalesRegister"));
 
 const MainDashboard = () => {
   return(
-    <div className="MainDashboard">
+    <AppShell>
+      <Suspense fallback={<StatusMessage type="loading">Loading…</StatusMessage>}>
         <Routes>
             <Route path="overview" element={<InventoryOverview />} />
-            <Route path="invoice" element={<NewBatchEntry />} />
+            <Route path="invoice" element={<ProtectedRoute any={['purchases.view', 'purchases.create']}><NewBatchEntry /></ProtectedRoute>} />
             <Route path="products" element={<ProductsPage />} />
-            <Route path="transfer" element={<TransferToShops />} />
-            <Route path="sales" element={<SalesRegister />} />
-            <Route path="users" element={<UserManagement />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="/invoices" element={<InvoicesPage />} />
-          <Route path="/suppliers" element={<SuppliersPage />} />
+            <Route path="transfer" element={<ProtectedRoute any={['transfers.view']}><TransferToShops /></ProtectedRoute>} />
+            <Route path="sales" element={<ProtectedRoute any={['sales.create', 'sales.view']}><SalesRegister /></ProtectedRoute>} />
+            <Route path="users" element={<ProtectedRoute any={['userManagement.view']}><UserManagement /></ProtectedRoute>} />
+            <Route path="reports" element={<ProtectedRoute any={['reports.view']}><ReportsPage /></ProtectedRoute>} />
+            <Route path="/invoices" element={<ProtectedRoute any={['purchases.view', 'purchases.create']}><InvoicesPage /></ProtectedRoute>} />
+          <Route path="/suppliers" element={<ProtectedRoute any={['suppliers.view']}><SuppliersPage /></ProtectedRoute>} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/product-prices" element={<ProductPrice/>} />
-          <Route path="/credits" element={<ReceivablesPage/>} />
-          <Route path="/invoices/new" element={<NewBatchEntry />} />
-          <Route path="/invoices/edit/:invoiceId" element={<NewBatchEntry />} />
+          <Route path="/product-prices" element={<ProtectedRoute any={['priceManagement.view', 'priceManagement.edit']}><ProductPrice/></ProtectedRoute>} />
+          <Route path="/credits" element={<ProtectedRoute any={['sales.view']}><ReceivablesPage/></ProtectedRoute>} />
+          <Route path="/invoices/new" element={<ProtectedRoute any={['purchases.create']}><NewBatchEntry /></ProtectedRoute>} />
+          <Route path="/invoices/edit/:invoiceId" element={<ProtectedRoute any={['purchases.edit']}><NewBatchEntry /></ProtectedRoute>} />
           <Route path="/shops" element={<ShopsPage />} />
-          <Route path="/stores" element={<StoresPage />} />
-          <Route path="/user-shop" element={<UserShopAssignment />} />
-          <Route path="/transfers/records" element={<TransferRecords />} />
+          <Route path="/stores" element={<ProtectedRoute any={['inventoryManagement.view', 'transfers.view', 'purchases.create']}><StoresPage /></ProtectedRoute>} />
+          <Route path="/user-shop" element={<ProtectedRoute any={['role:admin']}><UserShopAssignment /></ProtectedRoute>} />
+          <Route path="/transfers/records" element={<ProtectedRoute any={['transfers.view']}><TransferRecords /></ProtectedRoute>} />
           <Route path="/allproducts" element={<AllProductsPage />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/prices/list" element={<PricesListPage />} />
+          <Route path="/prices/list" element={<ProtectedRoute any={['priceManagement.view', 'priceManagement.edit']}><PricesListPage /></ProtectedRoute>} />
           <Route 
-            path="/transfers/history/:id" 
-            element={<TransferHistoryPage />} 
+            path="/transfers/history/:id" element={<ProtectedRoute any={['transfers.view']}><TransferHistoryPage /></ProtectedRoute>} 
           />
           <Route 
-            path="/inventory/store-history/:id" 
-            element={<StoreHistory />} 
+            path="/inventory/store-history/:id" element={<ProtectedRoute any={['inventoryManagement.view']}><StoreHistory /></ProtectedRoute>} 
           />
           <Route 
             path="/inventory/shop-history/:id" 
             element={<ShopHistory />} 
           />
           <Route 
-            path="/batch-placement/:invoiceId" 
-            element={<BatchPlacement />} 
+            path="/batch-placement/:invoiceId" element={<ProtectedRoute any={['inventoryManagement.edit']}><BatchPlacement /></ProtectedRoute>} 
           />
-          <Route path="/sales/all" element={<AllSalesPage />} /> 
+          <Route path="/customers" element={<ProtectedRoute any={['sales.view', 'sales.create']}><CustomersPage /></ProtectedRoute>} />
+          <Route path="/customers/:id" element={<ProtectedRoute any={['sales.view', 'sales.create']}><CustomerDetail /></ProtectedRoute>} />
+          <Route path="/sales/all" element={<ProtectedRoute any={['sales.view', 'sales.create']}><AllSalesPage /></ProtectedRoute>} /> 
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="*" element={<NotFound home="/owner/dashboard/overview" />} />
         </Routes>
-    </div>
+      </Suspense>
+    </AppShell>
   )
 };
 

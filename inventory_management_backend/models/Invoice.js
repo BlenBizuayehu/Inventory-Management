@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 
 const InvoiceSchema = new mongoose.Schema({
+  // Older invoices only have supplierName; new ones also link the supplier.
+  supplier: { type: mongoose.Schema.Types.ObjectId, ref: 'Supplier' },
   supplierName: { type: String, required: true },
   invoiceNumber: { type: String, required: true },
   invoiceDate: { type: Date, required: true },

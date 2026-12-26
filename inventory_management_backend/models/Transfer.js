@@ -11,7 +11,15 @@ const transferSchema = new mongoose.Schema({
     productName: String,
     packs: { type: Number, default: 0 },
     pieces: { type: Number, default: 0 },
-    piecesPerPack: Number
+    piecesPerPack: Number,
+    // Exact store batches moved, so the transfer can be reversed on edit or delete.
+    // Transfers recorded before this field existed have none and cannot be reversed.
+    allocations: [{
+      _id: false,
+      batchNumber: String,
+      packSize: Number,
+      pieces: Number
+    }]
   }],
   editHistory: [{
     editedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

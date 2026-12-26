@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../../api';
+import { amount } from '../../../utils/priceFormat';
+import { useCurrency } from '../../../utils/currency';
 import './ReceivablesPage.css';
 // Ensure the import name matches your file name
 import ReceivablesExpandable from './ReceivablesExpandable';
@@ -13,6 +15,7 @@ function ReceivablesPage() {
 
     const [expandedItemId, setExpandedItemId] = useState(null);
     const [expandedCustomer, setExpandedCustomer] = useState(null);
+    const currency = useCurrency();
 
     const fetchCredits = async () => {
         setLoading(true);
@@ -21,7 +24,7 @@ function ReceivablesPage() {
             const res = await api.get('/credits');
             setCredits(res.data.data);
         } catch (err) {
-            setError('Failed to fetch receivables data.');
+            setError(err.response?.data?.error || 'Failed to fetch receivables data.');
         } finally {
             setLoading(false);
         }
@@ -78,7 +81,7 @@ function ReceivablesPage() {
                             <span className="credit-count">{customer.creditCount} outstanding sale(s)</span>
                         </div>
                         <div className="customer-total">
-                            <span>Total Due: Br {customer.totalOutstanding.toFixed(2)}</span>
+                            <span className="record-amount"><small>Due</small> {currency} {amount(customer.totalOutstanding)}</span>
                             <button className="details-btn">{expandedCustomer === customer.name ? 'Hide Details' : 'View Details'}</button>
                         </div>
                     </div>
@@ -88,7 +91,7 @@ function ReceivablesPage() {
                                <div key={credit._id} className="credit-item-nested">
                                    <div className="credit-header" onClick={() => toggleItemExpansion(credit._id)}>
                                         <span>Sale #{credit.sale?.saleNumber} - {new Date(credit.createdAt).toLocaleDateString()}</span>
-                                        <span>Outstanding: Br {credit.outstandingBalance.toFixed(2)}</span>
+                                        <span className="record-amount"><small>Outstanding</small> {currency} {amount(credit.outstandingBalance)}</span>
                                    </div>
                                    {expandedItemId === credit._id && (
                                        // --- CORRECTION POINT 1 ---
@@ -119,7 +122,7 @@ function ReceivablesPage() {
                                         <span className="credit-date">{new Date(credit.createdAt).toLocaleDateString()}</span>
                                     </div>
                                     <div className="credit-amount">
-                                        <span>Br {credit.totalAmount.toFixed(2)}</span>
+                                        <span className="record-amount">{currency} {amount(credit.totalAmount)}</span>
                                         <button className="details-btn">{expandedItemId === credit._id ? 'Hide Details' : 'Show Details'}</button>
                                     </div>
                                 </div>
@@ -139,8 +142,12 @@ function ReceivablesPage() {
     return (
         <div className="receivables-container">
             <div className="page-header">
-                <h2>Receivables</h2>
-                <div className="controls-bar">
+                <div>
+                    <h1>Receivables</h1>
+                    <p className="page-subtitle">Credit sales that still have a balance to collect.</p>
+                </div>
+            </div>
+            <div className="controls-bar">
                     <div className="view-toggle">
                         <button onClick={() => setViewMode('summary')} className={viewMode === 'summary' ? 'active' : ''}>Customer Summary</button>
                         <button onClick={() => setViewMode('list')} className={viewMode === 'list' ? 'active' : ''}>Chronological List</button>
@@ -148,9 +155,9 @@ function ReceivablesPage() {
                     <div className="search-bar">
                         <input type="text" placeholder="Search by customer..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                     </div>
-                </div>
             </div>
             {loading && <div className="loading-indicator">Loading...</div>}
+            {!loading && !error && credits.length === 0 && <div className="empty-state">No outstanding credit. Every credit sale has been paid.</div>}
             {error && <div className="alert alert-error">{error}</div>}
             {!loading && (viewMode === 'summary' ? renderCustomerSummaryView() : renderListView())}
         </div>

@@ -51,6 +51,12 @@
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
+.product-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .product-image-container {
   flex: 0 0 250px;
   display: flex;
@@ -273,40 +279,10 @@
 }
 
 @media (max-width: 576px) {
-  .products-table {
-    display: block;
-  }
-  
-  .products-table thead {
-    display: none;
-  }
-  
-  .products-table tr {
-    display: block;
-    margin-bottom: 15px;
-    border: 1px solid #dee2e6;
-    border-radius: 4px;
-  }
-  
-  .products-table td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 10px;
-    border-bottom: 1px solid #dee2e6;
-  }
-  
-  .products-table td::before {
-    content: attr(data-label);
-    font-weight: bold;
-    margin-right: 10px;
-    flex: 0 0 100px;
-  text-align: right;
-  }
-  
-  .product-table-image {
-    max-height: 100px;
-    max-width: 150px;
-  }
+  /* Phones: keep the table, drop the brand and category columns so name, price and actions fit. */
+  .products-table th:nth-child(2), .products-table td:nth-child(2),
+  .products-table th:nth-child(3), .products-table td:nth-child(3) { display: none; }
+  .products-table th, .products-table td { padding: 8px; }
+  .products-table td:nth-child(4) { white-space: nowrap; }
 }
 

@@ -1,33 +1,35 @@
 const express = require('express');
-const router = express.Router();
 const {
-  getStoreHistory, // Use this one
-  getShopHistory,  // And this one
+  getStoreHistory,
+  getShopHistory,
   getStoreInventory,
   getShopInventory,
   getMyShopsInventory,
   getInventoryStats,
   getRecentActivities,
-  getAccessibleShops
-  // ... any other functions you export and use
+  getAccessibleShops,
 } = require('../controllers/InventoryController');
-const { protect } = require('../middleware/auth');
+const { protect, allow } = require('../middleware/auth');
 const { shopAccess, canAccessShop } = require('../middleware/shopAccess');
+
+const router = express.Router();
+const storeAccess = allow({ roles: ['owner', 'admin'], permissions: ['inventoryManagement.view'] });
 
 router.use(protect);
 router.use(shopAccess);
+
 router.get('/accessible-shops', getAccessibleShops);
 
-// Make sure your routes point to the new functions
-router.route('/store-history/:storeId').get(protect, getStoreHistory);
-router.route('/shop-history/:shopId').get(protect, getShopHistory);
+// Store (warehouse) data is not tied to a shop assignment.
+router.get('/store-history/:storeId', storeAccess, getStoreHistory);
+router.get('/store/:storeId', storeAccess, getStoreInventory);
 
-router.route('/store/:storeId').get(protect, getStoreInventory);
+// Shop data: only the user's shops (also re-checked in the controller).
+router.get('/shop-history/:shopId', canAccessShop(), getShopHistory);
 router.get('/shop/:shopId', canAccessShop(), getShopInventory);
 
-router.route('/stats').get(protect, getInventoryStats);
-router.route('/activities').get(protect, getRecentActivities);
-//Get all accessible shops for current user
+router.get('/stats', getInventoryStats);
+router.get('/activities', getRecentActivities);
 router.get('/my-shops', getMyShopsInventory);
 
 module.exports = router;

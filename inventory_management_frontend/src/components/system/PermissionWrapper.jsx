@@ -1,13 +1,11 @@
-const PermissionWrapper = ({ children, requiredPermission, currentUser }) => {
-  const hasPermission = () => {
-    if (!currentUser) return false;
-    if (currentUser.role === 'owner') return true;
-    
-    const [category, action] = requiredPermission.split('.');
-    return currentUser.permissions?.[category]?.[action] || false;
-  };
+// Renders children only when the signed-in user has the permission ("area.action").
+import { useAuth } from '../../context/AuthContext';
+import { can } from '../../hooks/usePermissions';
 
-  return hasPermission() ? children : null;
+const PermissionWrapper = ({ children, requiredPermission, currentUser, fallback = null }) => {
+  const { currentUser: signedIn } = useAuth();
+  const user = currentUser || signedIn;
+  return can(user, requiredPermission) ? children : fallback;
 };
 
 export default PermissionWrapper;

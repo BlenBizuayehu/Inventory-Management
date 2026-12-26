@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment files (VITE_API_URL is set per environment; see .env.example)
+.env
+.env.*
+!.env.example

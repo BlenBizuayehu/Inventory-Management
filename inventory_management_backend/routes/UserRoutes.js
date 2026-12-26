@@ -1,5 +1,4 @@
 const express = require('express');
-const router = express.Router();
 const {
   registerUser,
   loginUser,
@@ -7,66 +6,39 @@ const {
   getUserById,
   updateUser,
   deleteUser,
-  getCurrentUser,
   changePassword,
   uploadProfileImage,
   updateProfile,
-  getMe
+  getMe,
 } = require('../controllers/UserController');
-const multer = require('multer');
-const { protect, restrictTo } = require('../middleware/auth');
-const {  checkPermission } = require('../middleware/permissions');
-const { upload, handleUploadErrors } = require('../config/multer');
-// Configure multer storage
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, 'uploads/');
-  },
-  filename: function (req, file, cb) {
-    cb(null, Date.now() + '-' + file.originalname);
-  }
-});
+const { protect } = require('../middleware/auth');
+const { checkPermission } = require('../middleware/permissions');
+const { imageUpload, uploadErrors } = require('../config/uploads');
+const loginLimiter = require('../middleware/loginLimiter');
 
+const router = express.Router();
 
-// Public routes
-router.post('/login', loginUser);
+// Public
+router.post('/login', loginLimiter, loginUser);
 
-// Protected routes
+// Signed-in users
 router.use(protect);
 
-router.route('/me').get(getMe);
-
-// Current user routes
-router.get('/me', getCurrentUser);
+router.get('/me', getMe);
 router.put('/me', updateProfile);
-router.post('/me/upload-image', upload.single('image'), uploadProfileImage); 
-router.put('/me/change-password', changePassword); 
-router.post(
-  '/upload-image',
-  upload.single('image'), // 'image' should match the field name in your form
-  handleUploadErrors,
-  uploadProfileImage
-);
-// Admin/Owner routes
-router.use(checkPermission('userManagement.view'));
-// router.use(restrictTo('owner', 'admin'));
+router.post('/me/upload-image', uploadProfileImage); // disabled (503), see UserController
+router.put('/me/change-password', changePassword);
+router.post('/upload-image', uploadProfileImage); // disabled (503)
 
-router.post('/register', 
-  checkPermission('userManagement.create'),
-  upload.single('image'), 
-  registerUser
-);
+// User management (owner, or explicit userManagement permissions)
+router.use(checkPermission('userManagement.view'));
+
+// registerUser additionally requires the owner role.
+// A profile photo sent with the form is ignored (kept in memory only, never stored).
+router.post('/register', checkPermission('userManagement.create'), imageUpload.single('image'), uploadErrors, registerUser);
 router.get('/', getUsers);
 router.get('/:id', getUserById);
-router.put('/:id',
-  checkPermission('userManagement.editOthers'),
-  upload.none(), // Add this if you're using multer
-  updateUser
-);
-router.delete('/:id', 
-  checkPermission('userManagement.deleteOthers'), 
-  deleteUser
-);
-
+router.put('/:id', checkPermission('userManagement.editOthers'), imageUpload.none(), uploadErrors, updateUser);
+router.delete('/:id', checkPermission('userManagement.deleteOthers'), deleteUser);
 
 module.exports = router;

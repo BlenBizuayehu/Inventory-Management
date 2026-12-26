@@ -4,6 +4,9 @@ import api from '../api';
 
 const ShopContext = createContext();
 
+// For components that can also render outside the provider (returns null there).
+export const useOptionalShop = () => useContext(ShopContext) || null;
+
 export const useShop = () => {
   const context = useContext(ShopContext);
   if (!context) {

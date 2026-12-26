@@ -86,6 +86,12 @@ function StoresPage() {
 
   return (
     <div className="stores-container">
+      <div className="page-header">
+        <div>
+          <h1>Stores</h1>
+          <p className="page-subtitle">Warehouses that receive purchased stock before it is moved to shops.</p>
+        </div>
+      </div>
       <div className="tabs">
         <button
           className={`tab ${activeTab === 'list' ? 'active' : ''}`}
@@ -128,7 +134,6 @@ function StoresPage() {
       <div className="tab-content">
         {activeTab === 'list' && (
           <div className="store-list">
-            <h2>Stores</h2>
             <div className="store-items">
               {stores.map(storeItem => (
                 <div key={storeItem._id} className="store-item">

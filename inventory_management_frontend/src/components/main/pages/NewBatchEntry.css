@@ -60,7 +60,7 @@
 }
 
 .btn-primary {
-  background-color: #3498db;
+  background-color: var(--c-blue);
   color: white;
 }
 
@@ -239,7 +239,7 @@
   background-color: #fff;
   padding: 1rem;
   margin-bottom: 1rem;
-  border-left: 4px solid #3498db;
+  border-left: 4px solid var(--c-blue);
   border-radius: 6px;
 }
 
@@ -271,7 +271,7 @@
 }
 
 .add-item-btn, .submit-button {
-  background-color: #3498db;
+  background-color: var(--c-blue);
   color: white;
   border: none;
   padding: 0.8rem 1.2rem;
@@ -390,7 +390,7 @@ margin-top: 30px;
 }
 
 .toggle-btn.active {
-  background: #3498db;
+  background: var(--c-blue);
   color: white;
 }
 

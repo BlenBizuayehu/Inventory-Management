@@ -1,0 +1,8 @@
+.status-message { margin: 1.5rem auto; max-width: 640px; padding: 1.25rem 1.5rem; border-radius: 8px; text-align: center; background: #f6f7f9; color: #333; }
+.status-message h3 { margin: 0 0 .5rem; }
+.status-message p { margin: 0; }
+.status-error { background: #fdecea; color: #8a1c12; }
+.status-empty { background: #f6f7f9; color: #555; }
+.status-loading { color: #555; }
+.status-spinner { display: inline-block; width: 22px; height: 22px; margin-bottom: .5rem; border: 3px solid #ddd; border-top-color: #e74c3c; border-radius: 50%; animation: status-spin .8s linear infinite; }
+@keyframes status-spin { to { transform: rotate(360deg); } }

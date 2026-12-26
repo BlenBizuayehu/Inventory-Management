@@ -1,4 +1,6 @@
 const  Category =require ("../models/Category.js");
+const { categoryReferences, refusal } = require("../utils/references");
+require("../models/Product");
 
 exports.createCategory = async (req, res) => {
   try {
@@ -46,6 +48,8 @@ exports.updateCategory = async (req, res, next) => {
 exports.deleteCategory = async (req, res, next) => {
   try {
     const categoryId = req.params.id;
+    const usedBy = await categoryReferences(categoryId);
+    if (usedBy) return refusal(res, 'category', usedBy);
 
     const deletedCategory = await Category.findByIdAndDelete(categoryId);
 

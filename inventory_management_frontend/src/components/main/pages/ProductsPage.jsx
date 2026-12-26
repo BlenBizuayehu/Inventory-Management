@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FaBoxOpen, FaChevronDown, FaChevronUp, FaEdit, FaListUl, FaPlus, FaTrash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom"; // Add this import
-import api, { API_BASE_URL } from '../../../api';
+import api, { ASSET_BASE_URL, errorMessage } from '../../../api';
+import ProductImage from '../../system/ProductImage';
 import "./ProductsPage.css";
 
+
+// Optional catalogue fields; empty means "not set".
+const CATALOGUE_FIELDS = ["sku", "brand", "packagingSize", "reorderLevel", "referencePurchasePrice"];
+const EMPTY_CATALOGUE_FIELDS = Object.fromEntries(CATALOGUE_FIELDS.map((f) => [f, ""]));
 
 const ProductsPage = () => {
   const [products, setProducts] = useState([]);
   const location = useLocation();
-  const [featuredProducts, setFeaturedProducts] = useState([]);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -17,11 +21,11 @@ const ProductsPage = () => {
     piecesPerPack: 1,
     image: null,
     imageUrl: "",
-    newCategory: ""
+    newCategory: "",
+    ...EMPTY_CATALOGUE_FIELDS
   });
 
-  const [isSubmitting, setIsSubmitting] = useState(false);  // Add this
-const [submitError, setSubmitError] = useState(null);    // Add this
+  const [, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -47,7 +51,6 @@ const [submitError, setSubmitError] = useState(null);    // Add this
 
       const fetchedProducts = productsRes.data?.data || [];
       setProducts(fetchedProducts);
-      setFeaturedProducts(fetchedProducts.slice(0, 6));
       setCategories(categoriesRes.data?.data || []);
     } catch (err) {
       setError("Failed to fetch page data. The server may be offline.");
@@ -74,7 +77,9 @@ const [submitError, setSubmitError] = useState(null);    // Add this
         unit: productToEdit.unit || "piece",
         piecesPerPack: productToEdit.piecesPerPack || 1,
         image: null,
-        imageUrl: productToEdit.imageUrl ? `${API_BASE_URL}/uploads/${productToEdit.imageUrl}` : ""
+        imageUrl: productToEdit.imageUrl ? `${ASSET_BASE_URL}/uploads/${productToEdit.imageUrl}` : "",
+        newCategory: "",
+        ...Object.fromEntries(CATALOGUE_FIELDS.map((f) => [f, productToEdit[f] ?? ""]))
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -86,10 +91,6 @@ const [submitError, setSubmitError] = useState(null);    // Add this
   navigate(`/owner/dashboard/allproducts?productId=${productId}`);
 };
 
-  const getCategoryName = (categoryId) => {
-    const category = categories.find(c => c._id === categoryId);
-    return category ? category.name : "Uncategorized";
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -134,17 +135,21 @@ const [submitError, setSubmitError] = useState(null);    // Add this
       formDataToSend.append("category", formData.category);
       formDataToSend.append("unit", formData.unit);
       formDataToSend.append("piecesPerPack", formData.piecesPerPack);
+      // Empty optional fields are sent as "" so an edit can clear them (the server unsets them).
+      for (const f of CATALOGUE_FIELDS) {
+        if (editingId || String(formData[f]).trim() !== "") formDataToSend.append(f, String(formData[f]).trim());
+      }
       if (formData.image) formDataToSend.append("image", formData.image);
       
       if (editingId) {
         await api.put(`/products/${editingId}`, formDataToSend, { headers: { "Content-Type": "multipart/form-data" } });
       } else {
-        await api.post("/products", formDataToSend, { headers: { "Content-Type": "multipart-form-data" } });
+        await api.post("/products", formDataToSend, { headers: { "Content-Type": "multipart/form-data" } });
       }
       resetForm();
       fetchAllData();
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to save product.");
+      setError(errorMessage(err, "Failed to save product."));
     } finally {
       setIsSubmitting(false);
     }
@@ -157,7 +162,7 @@ const [submitError, setSubmitError] = useState(null);    // Add this
     imageUrlRef.current = null;
     setFormData({
       name: "", description: "", category: "", unit: "piece",
-      piecesPerPack: 1, image: null, imageUrl: "", newCategory: ""
+      piecesPerPack: 1, image: null, imageUrl: "", newCategory: "", ...EMPTY_CATALOGUE_FIELDS
     });
     setEditingId(null);
   };
@@ -174,7 +179,7 @@ const [submitError, setSubmitError] = useState(null);    // Add this
       });
       setCategories((prev) => [...prev, res.data.data]);
       setFormData((prev) => ({ ...prev, newCategory: "" }));
-    } catch (err) {
+    } catch {
       alert("Failed to add category");
     }
   };
@@ -207,7 +212,6 @@ const [submitError, setSubmitError] = useState(null);    // Add this
   const saveCategoryEdit = async () => {
     if (!categoryEditName.trim()) return alert("Category name cannot be empty");
     try {
-      const token = localStorage.getItem("token");
       await api.put(`/categories/${categoryEditId}`, {
         name: categoryEditName.trim()
       });
@@ -224,11 +228,32 @@ const [submitError, setSubmitError] = useState(null);    // Add this
     }
   };
 
+  // A preview of the range: the first product of each category, up to eight.
+  const featuredProducts = useMemo(() => {
+    const picked = [];
+    for (const category of categories) {
+      const product = products.find((p) => String(p.category) === String(category._id));
+      if (product) picked.push(product);
+      if (picked.length === 8) break;
+    }
+    for (const product of products) {
+      if (picked.length >= 8) break;
+      if (!picked.includes(product)) picked.push(product);
+    }
+    return picked;
+  }, [products, categories]);
+
   return (
-    <div className="dashboard-page">
-      <h1 className="page-title">
-        <FaBoxOpen /> Products Management
-      </h1>
+    <div className="dashboard-page products-page">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title"><FaBoxOpen /> Products</h1>
+          <p className="page-subtitle">{products.length} products in {categories.length} categories. Add or edit products and manage categories.</p>
+        </div>
+        <div className="page-actions">
+          <Link to="/owner/dashboard/allproducts" className="btn">Browse full catalogue</Link>
+        </div>
+      </div>
 
       {error && (
         <div className="error-message">
@@ -239,113 +264,16 @@ const [submitError, setSubmitError] = useState(null);    // Add this
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="transfer-form">
-        <div className="form-group">
-          <label>Product Name*</label>
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Description</label>
-          <textarea
-            name="description"
-            value={formData.description}
-            onChange={handleChange}
-            rows="3"
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Category*</label>
-          <select
-            name="category"
-            value={formData.category}
-            onChange={handleChange}
-            required
-          >
-            <option value="">Select Category</option>
-            {categories.map((category) => (
-              <option key={category._id} value={category._id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-group">
-          <label>Unit of Measurement*</label>
-          <select
-            name="unit"
-            value={formData.unit}
-            onChange={handleChange}
-            required
-          >
-            <option value="piece">Piece</option>
-            <option value="kg">Kilogram</option>
-            <option value="liter">Liter</option>
-            <option value="gallon">Gallon</option>
-            <option value="box">Box</option>
-            <option value="pack">Pack</option>
-            <option value="set">Set</option>
-            <option value="pair">Pair</option>
-            <option value="meter">Meter</option>
-            <option value="gram">Gram</option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>Pieces per Pack*</label>
-          <input
-            type="number"
-            name="piecesPerPack"
-            min="1"
-            value={formData.piecesPerPack}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Product Image</label>
-          <input type="file" accept="image/*" onChange={handleImageChange} />
-          {formData.imageUrl && (
-            <img src={formData.imageUrl} alt="Preview" className="image-preview" />
-          )}
-        </div>
-
-        <div className="form-actions">
-          <button type="submit" className="submit-button" disabled={isLoading}>
-            {isLoading ? (
-              "Processing..."
-            ) : (
-              <>
-                {editingId ? <FaEdit /> : <FaPlus />}
-                {editingId ? "Update" : "Add"} Product
-              </>
-            )}
-          </button>
-          {editingId && (
-            <button
-              type="button"
-              className="cancel-button"
-              onClick={resetForm}
-              disabled={isLoading}
-            >
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
 
       
 
+      <div className="products-layout">
+        <section className="products-catalogue">
       <div className="products-grid-section">
-        <h2>Featured Products</h2>
+        <div className="section-head">
+          <h2>Across the range</h2>
+          <span className="muted">One product from each category</span>
+        </div>
         {isLoading && featuredProducts.length === 0 ? (
           <div className="loading">Loading products...</div>
         ) : (
@@ -362,18 +290,15 @@ const [submitError, setSubmitError] = useState(null);    // Add this
                     onClick={() => handleProductClick(product._id)}
                   >
                     <div className="product-image">
-                    {product.imageUrl ? (
-                      // --- THIS IS THE FIX ---
-                      // Construct the full URL for display
-                      <img src={`${API_BASE_URL}/uploads/${product.imageUrl}`} alt={product.name} />
-                    ) : (
-                      <div className="image-placeholder"><FaBoxOpen /></div>
-                    )}
+                    <ProductImage product={product} category={productCategory?.name} />
                   </div>
                     <div className="product-info">
                       <h3>{product.name}</h3>
                       <p className="category">{productCategory?.name || "Uncategorized"}</p>
-                      <p className="description">{product.description || "No description"}</p>
+                      <p className="product-meta">
+                        {product.packagingSize && <span>{product.packagingSize}</span>}
+                        <span className="money">{product.currentSellPrice ? `${Number(product.currentSellPrice).toFixed(2)} per piece` : "No price set"}</span>
+                      </p>
                     </div>
                     
                   </div>
@@ -498,6 +423,134 @@ const [submitError, setSubmitError] = useState(null);    // Add this
             </div>
           </>
         )}
+      </div>
+        </section>
+        <aside className="panel product-form-panel" aria-labelledby="product-form-title">
+          <h2 id="product-form-title">{editingId ? "Edit product" : "Add a product"}</h2>
+          <form onSubmit={handleSubmit} className="product-form">
+            <div className="form-group span-2">
+              <label>Product Name*</label>
+              <input
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+            <div className="form-group span-2">
+              <label>Description</label>
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                rows="3"
+              />
+            </div>
+
+            <div className="form-group span-2">
+              <label>Category*</label>
+              <select
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Select Category</option>
+                {categories.map((category) => (
+                  <option key={category._id} value={category._id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>Unit of Measurement*</label>
+              <select
+                name="unit"
+                value={formData.unit}
+                onChange={handleChange}
+                required
+              >
+                <option value="piece">Piece</option>
+                <option value="kg">Kilogram</option>
+                <option value="liter">Liter</option>
+                <option value="gallon">Gallon</option>
+                <option value="box">Box</option>
+                <option value="pack">Pack</option>
+                <option value="set">Set</option>
+                <option value="pair">Pair</option>
+                <option value="meter">Meter</option>
+                <option value="gram">Gram</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Pieces per Pack*</label>
+              <input
+                type="number"
+                name="piecesPerPack"
+                min="1"
+                value={formData.piecesPerPack}
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="product-brand">Brand</label>
+              <input id="product-brand" type="text" name="brand" maxLength={60} value={formData.brand} onChange={handleChange} placeholder="e.g. TotalEnergies" />
+            </div>
+            <div className="form-group">
+              <label htmlFor="product-sku">SKU (unique, optional)</label>
+              <input id="product-sku" type="text" name="sku" maxLength={60} value={formData.sku} onChange={handleChange} />
+            </div>
+            <div className="form-group">
+              <label htmlFor="product-packaging">Packaging size</label>
+              <input id="product-packaging" type="text" name="packagingSize" maxLength={40} value={formData.packagingSize} onChange={handleChange} placeholder="e.g. 4 L" />
+            </div>
+            <div className="form-group">
+              <label htmlFor="product-reorder">Reorder level (pieces)</label>
+              <input id="product-reorder" type="number" min="0" step="1" name="reorderLevel" value={formData.reorderLevel} onChange={handleChange} />
+            </div>
+            <div className="form-group">
+              <label htmlFor="product-refprice">Reference buy price</label>
+              <input id="product-refprice" type="number" min="0" step="0.01" name="referencePurchasePrice" value={formData.referencePurchasePrice} onChange={handleChange} />
+            </div>
+
+            <div className="form-group span-2">
+              <label>Product Image</label>
+              <input type="file" accept="image/*" onChange={handleImageChange} />
+              {formData.imageUrl && (
+                <img src={formData.imageUrl} alt="Preview" className="image-preview" />
+              )}
+            </div>
+
+            <div className="form-actions">
+              <button type="submit" className="submit-button" disabled={isLoading}>
+                {isLoading ? (
+                  "Processing..."
+                ) : (
+                  <>
+                    {editingId ? <FaEdit /> : <FaPlus />}
+                    {editingId ? "Update" : "Add"} Product
+                  </>
+                )}
+              </button>
+              {editingId && (
+                <button
+                  type="button"
+                  className="cancel-button"
+                  onClick={resetForm}
+                  disabled={isLoading}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+        </aside>
       </div>
     </div>
   );

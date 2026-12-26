@@ -82,7 +82,7 @@
 
 .report-icon {
   font-size: 2rem;
-  color: #3498db;
+  color: var(--c-blue);
   margin-bottom: 15px;
 }
 
@@ -180,7 +180,7 @@
   align-items: center;
   gap: 10px;
   margin-top: 15px;
-  color: #3498db;
+  color: var(--c-blue);
   font-size: 14px;
 }
 
